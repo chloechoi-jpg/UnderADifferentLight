@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c0c0f;-webkit-font-smoothing:antialiased}a{color:#F2EEDC}a:hover{color:#E8D88A}button{font:inherit;color:inherit}@keyframes udlBlink{0%,49%{opacity:1}50%,100%{opacity:0}}</style>
+</helmet>
+<div ref="{{ refs.root }}" onPointerMove="{{ onMove }}" onPointerLeave="{{ onLeave }}" style="position:fixed;inset:0;overflow:hidden;background:#0c0c0f;color:#F2EEDC;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;user-select:none;-webkit-user-select:none;cursor:crosshair">
+  <div ref="{{ refs.stage }}" style="position:absolute;inset:0;isolation:isolate;z-index:0"></div>
+
+  <div ref="{{ refs.topbar }}" style="position:absolute;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px;pointer-events:none;z-index:20;text-shadow:0 0 12px rgba(0,0,0,.55), 0 0 2px rgba(0,0,0,.4)">
+    <div style="max-width:340px">
+      <div style="font-size:19px;letter-spacing:-0.01em;line-height:1.1">Under a Different Light</div>
+      <div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:17px;line-height:1.2;margin-top:6px;opacity:.88">Time remains measurable.<br>The experience of it does not.</div>
+    </div>
+    <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+      <div style="font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.12em;text-align:center;line-height:1.8;opacity:.9">TEMPORAL OBSERVATION SYSTEM / 001<br>N 51°28′38″ — W 0°00′05″ — {{ obs }}</div>
+    </sc-if>
+    <nav style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 18px;max-width:60%;pointer-events:auto;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase">
+      <button onClick="{{ toggleSound }}" aria-pressed="{{ soundOn }}" style="background:rgba(12,12,15,.6);border:1px solid #F2EEDC;padding:4px 8px;cursor:pointer;color:#F2EEDC" style-hover="background:#F2EEDC;color:#0c0c0f">Sound [{{ soundLabel }}]</button>
+      <button onClick="{{ toggleMotion }}" aria-pressed="{{ motionOn }}" style="background:rgba(12,12,15,.6);border:1px solid #F2EEDC;padding:4px 8px;cursor:pointer;color:#F2EEDC" style-hover="background:#F2EEDC;color:#0c0c0f">Motion [{{ motionLabel }}]</button>
+      <button onClick="{{ openIndex }}" style="background:rgba(12,12,15,.6);border:1px solid #F2EEDC;padding:4px 8px;cursor:pointer;color:#F2EEDC" style-hover="background:#F2EEDC;color:#0c0c0f">Index</button>
+      <button onClick="{{ openAbout }}" style="background:rgba(12,12,15,.6);border:1px solid #F2EEDC;padding:4px 8px;cursor:pointer;color:#F2EEDC" style-hover="background:#F2EEDC;color:#0c0c0f">About</button>
+      <button onClick="{{ openCredits }}" style="background:rgba(12,12,15,.6);border:1px solid #F2EEDC;padding:4px 8px;cursor:pointer;color:#F2EEDC" style-hover="background:#F2EEDC;color:#0c0c0f">Credits</button>
+      <button onClick="{{ reset }}" style="background:rgba(12,12,15,.6);border:1px solid #F2EEDC;padding:4px 8px;cursor:pointer;color:#F2EEDC" style-hover="background:#F2EEDC;color:#0c0c0f">Reset</button>
+    </nav>
+  </div>
+
+  <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;right:18px;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.16em;z-index:20;pointer-events:none;text-shadow:0 0 10px rgba(0,0,0,.6), 0 0 2px rgba(0,0,0,.4)">LUX {{ lux }} — DENSITY {{ density }} — MOTION {{ motionI }} — {{ chapterCode }}</div>
+  </sc-if>
+
+  <div ref="{{ refs.ruler }}" onPointerDown="{{ rulerDown }}" onPointerMove="{{ rulerMove }}" onPointerUp="{{ rulerUp }}" onPointerCancel="{{ rulerUp }}" style="position:absolute;left:24px;right:48px;top:{{ rulerTop }};height:30px;z-index:20;cursor:ew-resize;touch-action:none;font-family:'Space Mono',monospace;color:#F2EEDC">
+    <div style="position:absolute;left:0;right:0;top:12px;height:1px;background:#F2EEDC"></div>
+    <div style="position:absolute;left:20.833%;width:25%;top:9px;height:3px;background:#E8D88A"></div>
+    <div style="position:absolute;left:45.833%;width:29.167%;top:9px;height:3px;background:#4D7D67"></div>
+    <div style="position:absolute;left:75%;width:25%;top:9px;height:3px;background:#A990C4"></div>
+    <div style="position:absolute;left:0;width:20.833%;top:9px;height:3px;background:#A990C4"></div>
+    <sc-for list="{{ hours }}" as="h" hint-placeholder-count="24">
+      <div style="position:absolute;left:{{ h.left }};top:12px;width:1px;height:{{ h.hh }};background:#F2EEDC"></div>
+      <div style="position:absolute;left:{{ h.left }};top:17px;font-size:9px;letter-spacing:.04em;padding-left:3px">{{ h.label }}</div>
+    </sc-for>
+    <div style="position:absolute;left:{{ rulerPos }};top:0;width:2px;height:30px;margin-left:-1px;background:#E8D88A"></div>
+    <div style="position:absolute;left:{{ rulerPos }};top:-6px;margin-left:{{ rulerTagShift }};background:#E8D88A;color:#0c0c0f;font-size:9.5px;padding:1px 5px;letter-spacing:.08em">{{ hhmm }}</div>
+  </div>
+
+  <div ref="{{ refs.clockBox }}" style="position:absolute;bottom:{{ clockBottom }};left:{{ clockLeft }};transform:{{ clockShift }};width:min(clamp(260px,46vh,520px),86vw);height:min(clamp(260px,46vh,520px),86vw);z-index:20">
+    <div style="position:absolute;inset:0;border-radius:50%;background:#0c0c0f;overflow:hidden;box-shadow:0 0 0 1px rgba(242,238,220,.35), 0 30px 90px rgba(0,0,0,.5)">
+      <div style="position:absolute;inset:-12%;transform:rotate({{ faceRot }}deg) scale({{ faceScale }})">
+        <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 22%, #F2EEDC 0%, #E8D88A 28%, #B9C67E 62%, #4D7D67 100%);opacity:{{ faceDay }}"></div>
+        <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 22%, #E8D88A 0%, #B9C67E 24%, #4D7D67 55%, #263F30 100%);opacity:{{ faceKom }}"></div>
+        <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 22%, #D1CBDC 0%, #A990C4 26%, #656F8D 58%, #17171F 100%);opacity:{{ faceNight }}"></div>
+      </div>
+      <div style="position:absolute;inset:0;background:radial-gradient(circle, transparent 46%, rgba(12,12,15,.55) 62%, rgba(12,12,15,.95) 71%)"></div>
+      <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 50%, rgba(12,12,15,.35), transparent 30%)"></div>
+    </div>
+    <svg ref="{{ refs.clockSvg }}" viewBox="0 0 400 400" role="slider" tabindex="0" aria-label="Virtual time, 24-hour clock" aria-valuemin="0" aria-valuemax="1439" aria-valuenow="{{ tInt }}" aria-valuetext="{{ ariaTime }}" onPointerDown="{{ clockDown }}" onPointerMove="{{ clockMove }}" onPointerUp="{{ clockUp }}" onPointerCancel="{{ clockUp }}" style="position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;outline:none;overflow:visible">
+      <circle cx="200" cy="200" r="120" fill="none" stroke="rgba(242,238,220,.35)" stroke-dasharray="1 5"></circle>
+      <circle cx="200" cy="200" r="64" fill="none" stroke="rgba(242,238,220,.25)"></circle>
+      <path d="{{ arcDay }}" fill="none" stroke="#E8D88A" stroke-width="5"></path>
+      <path d="{{ arcKom }}" fill="none" stroke="#4D7D67" stroke-width="5"></path>
+      <path d="{{ arcNight1 }}" fill="none" stroke="#A990C4" stroke-width="5"></path>
+      <path d="{{ arcNight2 }}" fill="none" stroke="#A990C4" stroke-width="5"></path>
+      <sc-for list="{{ ticks }}" as="tk" hint-placeholder-count="24">
+        <line x1="{{ tk.x1 }}" y1="{{ tk.y1 }}" x2="{{ tk.x2 }}" y2="{{ tk.y2 }}" stroke="#F2EEDC" stroke-width="{{ tk.w }}"></line>
+      </sc-for>
+      <text x="200" y="152" text-anchor="middle" font-family="Space Mono, monospace" font-size="13" fill="#F2EEDC">00</text>
+      <text x="252" y="205" text-anchor="middle" font-family="Space Mono, monospace" font-size="13" fill="#F2EEDC">06</text>
+      <text x="200" y="258" text-anchor="middle" font-family="Space Mono, monospace" font-size="13" fill="#F2EEDC">12</text>
+      <text x="148" y="205" text-anchor="middle" font-family="Space Mono, monospace" font-size="13" fill="#F2EEDC">18</text>
+      <text x="200" y="306" text-anchor="middle" font-family="Space Mono, monospace" font-size="11" letter-spacing="2" fill="#F2EEDC">{{ chapterCode }}</text>
+      <g transform="{{ handTransform }}">
+        <line x1="200" y1="236" x2="200" y2="20" stroke="#F2EEDC" stroke-width="1.6"></line>
+        <circle cx="200" cy="20" r="6" fill="{{ handTip }}" stroke="#0c0c0f" stroke-width="1.5"></circle>
+        <line x1="200" y1="200" x2="200" y2="0" stroke="transparent" stroke-width="40"></line>
+      </g>
+      <circle cx="200" cy="200" r="9" fill="none" stroke="#F2EEDC" stroke-width="1"></circle>
+      <circle cx="200" cy="200" r="3.5" fill="#F2EEDC"></circle>
+      <line x1="338" y1="62" x2="372" y2="28" stroke="#F2EEDC" stroke-width="1"></line>
+    </svg>
+    <div style="position:absolute;left:0;top:0;pointer-events:none;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.06em;line-height:1.5;text-shadow:0 0 8px rgba(0,0,0,.6)">“{{ stateName }}”<br><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:{{ handTip }}"></span></div>
+    <div style="position:absolute;right:0;top:0;width:22px;height:22px;border:1px solid #F2EEDC;background:rgba(12,12,15,.6);display:flex;align-items:center;justify-content:center;pointer-events:none"><div style="width:8px;height:8px;border:1px solid #F2EEDC"></div></div>
+    <div style="position:absolute;left:0;bottom:0;pointer-events:none;font-family:'Space Mono',monospace;font-size:9.5px;letter-spacing:.06em;line-height:1.5;text-shadow:0 0 8px rgba(0,0,0,.6)">LAT / 51.477<br>LON / -0.001</div>
+    <div style="position:absolute;right:0;bottom:0;text-align:right;pointer-events:none;font-family:'Space Mono',monospace;font-size:9.5px;letter-spacing:.06em;line-height:1.5;text-shadow:0 0 8px rgba(0,0,0,.6)">MIN / {{ tPad }}<br>{{ chapterUpper }} / {{ hhmm }}</div>
+  </div>
+
+  <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+    <div ref="{{ refs.readout }}" style="position:absolute;bottom:34px;background:rgba(12,12,15,.62);padding:12px 14px;border:1px solid rgba(242,238,220,.25);left:calc(min(clamp(260px,46vh,520px),86vw) + 56px);z-index:20;display:flex;flex-direction:column;gap:8px;text-shadow:0 0 18px rgba(0,0,0,.4)">
+      <div style="font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em">VIRTUAL TIME / 24H</div>
+      <div style="font-family:'Space Mono',monospace;font-size:64px;line-height:.9;letter-spacing:-0.05em">{{ hhmm }}</div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px">
+        <span style="font-size:26px;letter-spacing:-0.01em">{{ chapterName }}</span>
+        <span style="font-family:'Instrument Serif',serif;font-style:italic;font-size:22px">{{ chapterSub }}</span>
+      </div>
+      <div style="font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase">{{ stateLabel }}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px;max-width:calc(100vw - min(clamp(260px,46vh,520px),86vw) - 100px);font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em">
+        <button onClick="{{ goDay }}" style="background:none;border:0;border-bottom:1px solid rgba(242,238,220,{{ dayLine }});padding:4px 0;cursor:pointer;color:#F2EEDC" style-hover="color:#E8D88A">1 DAY 07:00</button>
+        <button onClick="{{ goKom }}" style="background:none;border:0;border-bottom:1px solid rgba(242,238,220,{{ komLine }});padding:4px 0;cursor:pointer;color:#F2EEDC" style-hover="color:#E8D88A">2 KOMOREBI 14:00</button>
+        <button onClick="{{ goNight }}" style="background:none;border:0;border-bottom:1px solid rgba(242,238,220,{{ nightLine }});padding:4px 0;cursor:pointer;color:#F2EEDC" style-hover="color:#E8D88A">3 NIGHT 23:00</button>
+        <sc-if value="{{ noQuestion }}" hint-placeholder-val="{{ false }}"><button onClick="{{ openPassage }}" style="background:#F2EEDC;border:1px solid #F2EEDC;padding:4px 8px;cursor:pointer;color:#0c0c0f;white-space:nowrap;flex:none" style-hover="background:#E8D88A">[+] OBSERVATION</button></sc-if>
+      </div>
+    </div>
+    <sc-if value="{{ showQuestion }}" hint-placeholder-val="{{ true }}">
+    <div ref="{{ refs.question }}" style="position:absolute;right:48px;bottom:34px;max-width:min(400px,32vw);z-index:20;display:flex;flex-direction:column;gap:12px;align-items:flex-start;text-shadow:0 0 2px rgba(0,0,0,.55), 0 0 16px rgba(0,0,0,.6)">
+      <div style="font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em">CENTRAL QUESTION / {{ chapterUpper }}</div>
+      <div style="font-family:'Instrument Serif',serif;font-size:27px;line-height:1.08;text-wrap:pretty">{{ question }}</div>
+      <button onClick="{{ openPassage }}" style="background:none;border:0;padding:4px 0;cursor:pointer;color:#F2EEDC;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em" style-hover="color:#E8D88A">[+] READ THE OBSERVATION</button>
+    </div>
+    </sc-if>
+  </sc-if>
+
+  <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:0;right:0;bottom:calc(min(clamp(260px,46vh,520px),86vw) + 40px);z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;text-shadow:0 0 18px rgba(0,0,0,.45)">
+      <div style="font-family:'Space Mono',monospace;font-size:40px;line-height:.9;letter-spacing:-0.05em">{{ hhmm }}</div>
+      <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:19px">{{ chapterName }}</span><span style="font-family:'Instrument Serif',serif;font-style:italic;font-size:18px">{{ chapterSub }}</span></div>
+      <button onClick="{{ openPassage }}" style="background:none;border:0;padding:8px 0;cursor:pointer;color:#F2EEDC;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em">[+] {{ stateLabel }}</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ panelOpen }}" hint-placeholder-val="{{ false }}">
+    <div data-panel="1" style="position:absolute;top:0;right:0;bottom:0;width:min(500px,100vw);box-sizing:border-box;background:rgba(18,18,24,.6);backdrop-filter:blur(18px) saturate(.9);-webkit-backdrop-filter:blur(18px) saturate(.9);border-left:1px solid rgba(216,216,216,.2);padding:88px 40px 48px;overflow:auto;z-index:40;cursor:default;user-select:text;-webkit-user-select:text">
+      <button onClick="{{ closePanel }}" style="position:absolute;top:26px;right:32px;background:none;border:0;padding:4px 0;cursor:pointer;color:#F2EEDC;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em" style-hover="color:#E8D88A">[×] CLOSE</button>
+      <div style="font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.14em;margin-bottom:18px">{{ panelKicker }}</div>
+      <div style="font-size:42px;line-height:1;letter-spacing:-0.02em;margin-bottom:22px">{{ panelTitle }}</div>
+      <div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:24px;line-height:1.15;margin-bottom:26px;text-wrap:pretty">{{ panelLead }}</div>
+      <div style="display:flex;flex-direction:column;gap:16px;font-size:15.5px;line-height:1.6;color:#D8D9CF;text-wrap:pretty">
+        <sc-for list="{{ panelParas }}" as="p" hint-placeholder-count="3"><p style="margin:0">{{ p }}</p></sc-for>
+      </div>
+      <sc-if value="{{ isIndex }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;margin-top:8px;border-top:1px solid rgba(216,216,216,.2)">
+          <sc-for list="{{ indexRows }}" as="r" hint-placeholder-count="10">
+            <button onClick="{{ r.go }}" style="display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:baseline;text-align:left;background:none;border:0;border-bottom:1px solid rgba(216,216,216,.2);padding:14px 0;cursor:pointer;color:#F2EEDC" style-hover="color:#E8D88A">
+              <span style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.08em">{{ r.range }}</span>
+              <span style="font-size:17px">{{ r.name }} <span style="font-family:'Instrument Serif',serif;font-style:italic;font-size:18px;opacity:.8">/ {{ r.sub }}</span></span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.14em;margin-top:34px;opacity:.7">{{ panelFoot }}</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showEntry }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;inset:0;z-index:60;background:#0c0c0f;opacity:{{ entryOpacity }};pointer-events:{{ entryPE }};transition:opacity 1.8s ease;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;cursor:default">
+      <sc-if value="{{ isBoot }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:22px">
+          <svg viewBox="0 0 80 80" width="72" height="72">
+            <circle cx="40" cy="40" r="38" fill="none" stroke="rgba(216,216,216,.35)" stroke-width="1"></circle>
+            <g transform="{{ bootHand }}"><line x1="40" y1="44" x2="40" y2="6" stroke="#D8D8D8" stroke-width="1.2"></line></g>
+            <circle cx="40" cy="40" r="2" fill="#D8D8D8"></circle>
+          </svg>
+          <div style="font-family:'Space Mono',monospace;font-size:13px;letter-spacing:.12em;color:#D8D8D8">{{ bootClock }}<span style="animation:udlBlink 1s steps(1) infinite">_</span></div>
+          <div style="font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.18em;color:#D8D8D8;text-align:center;line-height:2">TEMPORAL OBSERVATION SYSTEM / 001<br>{{ bootStatus }}</div>
+          <div style="width:180px;height:1px;background:rgba(216,216,216,.2)"><div style="height:1px;background:#D8D8D8;width:{{ loadPct }}%;transition:width .4s"></div></div>
+          <sc-if value="{{ isGate }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:10px">
+              <button onClick="{{ enterSound }}" style="background:none;border:1px solid rgba(216,216,216,.55);border-radius:999px;padding:13px 24px;cursor:pointer;color:#F2EEDC;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em" style-hover="background:#D8D8D8;color:#17171F">ENTER WITH SOUND</button>
+              <button onClick="{{ enterSilent }}" style="background:none;border:1px solid rgba(216,216,216,.25);border-radius:999px;padding:13px 24px;cursor:pointer;color:#D8D8D8;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.14em" style-hover="border-color:#D8D8D8;color:#F2EEDC">ENTER WITHOUT SOUND</button>
+            </div>
+            <div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:17px;color:#D8D9CF;opacity:.75">Headphones optional.</div>
+            <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.16em;color:#0c0c0f;background:#E8D88A;padding:3px 8px">CONTAINS FLASHING IMAGES — SET MOTION [OFF] TO DISABLE</div>
+            <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.14em;color:#D8D8D8;opacity:.7;text-align:center;line-height:1.9">SCROLL TO MOVE THROUGH TIME — CLICK TO CAPTURE — DRAG WHAT YOU FIND</div>
+          </sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isIntro }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 24px;text-align:center">
+          <sc-for list="{{ introLines }}" as="ln" hint-placeholder-count="6">
+            <div style="font-size:clamp(26px,4vw,46px);letter-spacing:-0.02em;line-height:1.1;opacity:{{ ln.op }};filter:blur({{ ln.blur }}px);transition:opacity 1.1s ease, filter 1.1s ease">{{ ln.text }}</div>
+          </sc-for>
+        </div>
+        <button onClick="{{ skipIntro }}" style="position:absolute;right:28px;bottom:26px;background:none;border:0;padding:8px 0;cursor:pointer;color:#D8D8D8;font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.16em" style-hover="color:#F2EEDC">SKIP →</button>
+      </sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  static SRC = {
+    dl: ['uploads/download.png', 1152, 2048],
+    win: ['uploads/7a7f2af5829e346c4f7ea12a53666f27.jpg', 736, 1254],
+    atm: ['uploads/3e5ab41aa587e921ac4db2bae94da3ff.jpg', 512, 640],
+    odd: ['uploads/0aed4d559717eed162ef4af0d15410ed.jpg', 1170, 772],
+    jun: ['uploads/Ref1.png', 1920, 1080],
+    deng: ['uploads/e097ab3d0a55e2b8bcbbfdb497a729de.jpg', 736, 981],
+    wid: ['uploads/e29894eaa70d4d599c1750f90af4d15c.jpg', 736, 817],
+    u3: ['images/u3.jpeg', 736, 415], u4: ['images/u4.jpeg', 735, 462], u5: ['images/u5.jpeg', 736, 414], u6: ['images/u6.jpeg', 720, 540],
+    dove: ['images/dove.jpeg', 736, 414], memory: ['images/memory.jpeg', 736, 414], blend: ['images/blend.jpeg', 736, 415], dreamy: ['images/dreamy.jpeg', 735, 588], rays: ['images/u8.jpeg', 735, 490], road: ['images/u9.jpeg', 736, 552]
+  };
+  static STATES = [[0,300,'Deep night','solitude, rumination','The hours no one keeps.'],[300,420,'Dawn','awakening','The horizon arrives before the light.'],[420,540,'Early morning','possibility','Everything is still possible.'],[540,660,'Late morning','clarity','The world sharpens into detail.'],[660,780,'Midday','attention','Light falls straight. Shadows shorten.'],[780,900,'Komorebi','nostalgia','Light, filtered. Memory, unfiltered.'],[900,1080,'Late afternoon','transience','The light leans. So does attention.'],[1080,1200,'Dusk','uncertainty','Neither day nor night.'],[1200,1320,'Early night','introspection','The window becomes a mirror.'],[1320,1440,'Late night','vulnerability','Every thought takes up more room.']];
+  static LIGHT = [[0,.6,.55,[23,23,31]],[240,.58,.5,[52,51,75]],[330,.7,.7,[101,111,141]],[420,.92,.85,[232,216,138]],[570,1.0,.95,[242,238,220]],[720,.94,1.0,[185,198,126]],[870,.92,.98,[232,216,138]],[1020,.86,.9,[232,216,138]],[1110,.7,.7,[101,111,141]],[1230,.62,.6,[52,51,75]],[1440,.6,.55,[23,23,31]]];
+  static CF = { day: 'sepia(.45) saturate(1.7) hue-rotate(-16deg) contrast(1.05)', kom: 'sepia(.28) saturate(1.12) hue-rotate(-8deg) contrast(1.03)', night: 'brightness(.78) saturate(.72) contrast(1.15) hue-rotate(12deg)' };
+  static INTRO = ['Time is measured objectively.','But experienced subjectively.','The same world.','The same thoughts.','Different hours.','Different selves.'];
+  static D = {
+    day: {
+      name: 'Day', sub: 'Anticipation', code: 'DAY / RENEWAL', tip: '#E8D88A', grad: 'rgba(232,216,138,.95)',
+      q: 'Why does the beginning of a new day sometimes feel like permission to become someone different?',
+      bgs: [['dl',0,0,695,955],['rays',0,0,735,465],['dreamy',0,0,735,588],['u5',0,0,736,414]], vid: ['u5',0,0,736,414],
+      frags: [
+        {c:['u3',0,0,736,415], shape:'rect', label:'FIG_05 / GRATE, BLOOMING', win:[330,600]},
+        {c:['rays',0,0,735,465], shape:'vid', label:'REC / FIRST RAYS', win:[300,480]},
+        {c:['rays',300,40,300,300], shape:'rect', label:'LIGHT / VOLUMETRIC', win:[300,500]},
+        {c:['rays',0,300,735,165], shape:'rect', label:'SHADOW / LENGTH 14M', win:[300,520]},
+        {c:['rays',480,60,200,200], shape:'circle', label:'SUN / BEHIND TREES', win:[300,480]},
+        {c:['u3',380,180,220,160], shape:'circle', label:'DETAIL / PETAL ×6', win:[330,620]},
+        {c:['u3',0,120,300,200], shape:'pill', label:'GROWTH / UNASKED', win:[360,640]},
+        {c:['dreamy',0,0,735,588], shape:'vid', label:'REC / MEADOW, LOOP 01', win:[360,600]},
+        {c:['dreamy',420,250,315,200], shape:'pill', label:'LIGHT / LOW ANGLE', win:[300,560]},
+        {c:['dreamy',60,40,300,300], shape:'rect', label:'TRUNKS / COUNT 09', win:[300,560]},
+        {c:['u5',150,40,420,300], shape:'vid', label:'REC / SOLAR FLARE', win:[500,700]},
+        {c:['u5',220,60,200,200], shape:'circle', label:'EXPOSURE / +2.3', win:[520,700]},
+        {c:['win',78,460,582,328], s:.24, shape:'rect', label:'FIG_01 / DEW OBSERVATION'},
+        {c:['win',72,850,588,320], s:.2, shape:'rect', label:'FIG_02 / UMBEL, MORNING'},
+        {c:['wid',428,166,124,94], s:.12, shape:'pill', label:'HORIZON / VISIBLE'},
+        {c:['wid',24,560,128,84], s:.1, shape:'circle', label:'DETAIL / ×12'},
+        {c:['atm',0,540,200,100], s:.16, shape:'pill', label:'GRASS / WIND 2.1'}
+      ],
+      texts: ['There is still time.','To begin again.','The day has not yet been defined.','The future feels closer in the morning.','Before the accumulation of experience.','A temporary distance from yesterday.','Possibility exists in what has not yet happened.','The world has not yet asked anything of you.','What if beginning is its own form of hope?'],
+      obs: ['Anticipation is an emotion directed toward the future.','Temporal landmarks may encourage us to reconsider our goals.','Morning light helps regulate circadian rhythms and alertness.'],
+      annos: ['SOLAR ALTITUDE / RISING','EXPOSURE / INCREASING','OBSERVATION_003 / BEGINNING','FIG_04 / FIRST LIGHT'],
+      interval: [1.4,3], life: [4,8], max: [4,7], move: 'still', big: ['AGAIN','BEGIN','NOT YET','OPEN','BEFORE','STILL TIME'],
+      trans: ['What felt permanent was temporary.','The world begins again.','So do we.'],
+      passage: ['Morning can create a temporal boundary between previous failures, worries or unfinished experiences, and the possibilities that have not yet happened.','Psychologists describe a fresh start effect: temporal landmarks such as a new day, week or year may encourage people to reconsider their goals and to feel briefly separate from who they were before.','Morning light also helps regulate circadian rhythms and alertness. Sleep quality, chronotype and circumstance still shape how any individual morning is felt.','Here everything opens, expands, rises and becomes clearer.']
+    },
+    kom: {
+      name: 'Komorebi', sub: 'Presence', code: 'KOMOREBI / PRESENCE', tip: '#4D7D67', grad: 'rgba(38,63,48,.9)',
+      q: 'Why can something as ordinary as sunlight passing through a tree make us aware of everything that has changed?',
+      bgs: [['dove',0,0,736,414],['memory',0,8,736,398],['u6',0,0,720,500],['road',0,0,736,480],['blend',0,0,736,415]], vid: ['dove',0,0,736,414],
+      frags: [
+        {c:['dove',0,0,736,414], shape:'vid', label:'REC / CANOPY, UPWARD', win:[640,900]},
+        {c:['dove',200,100,300,220], shape:'circle', label:'FIG_02 / LIGHT FRAGMENT', mem:1, win:[640,900]},
+        {c:['memory',0,8,736,398], shape:'vid', label:'REC / TRELLIS', win:[760,980]},
+        {c:['memory',380,40,250,280], shape:'rect', label:'SENSORY ASSOCIATION / UNDEFINED', mem:1, win:[760,1000]},
+        {c:['memory',60,20,260,140], shape:'pill', label:'GLINT / 0.4 SEC', win:[740,1000]},
+        {c:['u6',0,0,720,500], shape:'rect', label:'OBSERVATION_047 / EPHEMERAL', win:[840,1060]},
+        {c:['u6',240,120,240,220], shape:'pill', label:'PATH / DAPPLED', win:[840,1060]},
+        {c:['u6',380,240,180,180], shape:'circle', label:'LEAF LITTER / WARM', mem:1, win:[860,1080]},
+        {c:['blend',0,0,736,415], shape:'vid', label:'REC / DOORWAY, LATE', win:[940,1100]},
+        {c:['road',0,0,736,480], shape:'vid', label:'REC / ROUTE 101, MOVING', win:[880,1080]},
+        {c:['road',300,250,280,200], shape:'rect', label:'DISTANCE / CLOSING', win:[880,1080]},
+        {c:['road',120,0,280,340], shape:'rect', label:'TRUNK / 300 YEARS', mem:1, win:[860,1080]},
+        {c:['road',420,270,120,120], shape:'circle', label:'TAIL LIGHT / AHEAD', win:[900,1100]},
+        {c:['blend',410,60,280,260], shape:'rect', label:'DURATION / UNRECORDED', mem:1, win:[940,1100]},
+        {c:['blend',260,10,140,270], shape:'rect', label:'THRESHOLD / OPEN', win:[940,1100]},
+        {c:['jun',1080,120,840,380], shape:'vid', label:'REC / UNDERSTOREY'},
+        {c:['deng',10,250,340,480], s:.17, shape:'rect', label:'FIG_02 / LIGHT FRAGMENT', mem:1},
+        {c:['odd',700,450,470,250], s:.22, shape:'rect', label:'OBSERVATION_047 / EPHEMERAL'},
+        {c:['wid',160,345,255,100], s:.2, shape:'pill', label:'SENSORY ASSOCIATION / UNDEFINED', mem:1},
+        {c:['wid',560,180,130,280], s:.1, shape:'rect', label:'MOSS / SCALE 1:4'},
+        {c:['atm',0,0,110,290], s:.08, shape:'rect', label:'DURATION / UNRECORDED', mem:1},
+        {c:['jun',1100,620,380,300], s:.15, shape:'circle', label:'CANOPY / UPWARD'},
+        {c:['dl',562,808,265,265], s:.11, shape:'circle', label:'RING 112 / MEMORY', mem:1}
+      ],
+      texts: ['Somewhere between one moment and the next.','Impermanence.','Have you been here before?','The present is already becoming the past.','Something familiar in an unfamiliar moment.','Light has no obligation to remain.','The memory arrives before its explanation.','What does this remind you of?','Nothing has changed. Everything has changed.','An ordinary moment, briefly illuminated.','The experience cannot be repeated exactly.','Some memories exist only as sensations.','To be present is to witness something disappearing.'],
+      obs: ['We remember through more than words.','Light, scent, temperature and sound can unexpectedly evoke autobiographical memories.','The act of noticing changes what is noticed.'],
+      annos: ['FIG_02 / LIGHT FRAGMENT','OBSERVATION_047 / EPHEMERAL','SENSORY ASSOCIATION / UNDEFINED','DURATION / UNRECORDED','FIG_07 / CANOPY'],
+      interval: [.8,2], life: [3,6], max: [6,10], move: 'still', big: ['NOW','HERE','ALREADY','GONE','NOTICE','ONCE','AGAIN?'],
+      trans: ['The future becomes the present.','The day is no longer beginning.','You are already within it.'],
+      passage: ['Komorebi is sunlight filtering through trees: a temporary arrangement of light, leaves, wind and shadow that will not occur in exactly the same way again.','This chapter is about the present. Yet environmental cues such as light, scent, temperature and sound can unexpectedly evoke autobiographical memories. The past arrives without being called.','Sensory perception, involuntary memory, nostalgia, attention and impermanence coexist here as fragments of one moment, not a gallery.','Return to the same hour and its atmosphere is restored. Its exact composition is not.']
+    },
+    night: {
+      name: 'Night', sub: 'Introspection', code: 'NIGHT / INTERIOR', tip: '#A990C4', grad: 'rgba(23,23,31,.95)',
+      q: 'Why can a thought that felt insignificant during the day become so emotionally powerful at night?',
+      bgs: [['road',0,0,736,480],['u4',0,0,735,462],['dl',0,1075,1152,530],['dl',738,1612,414,436]], vid: ['u4',0,0,735,462],
+      frags: [
+        {c:['u4',0,0,735,462], shape:'vid', label:'REC / LAST TRAIN', win:[1060,1380]},
+        {c:['u4',240,90,200,200], shape:'rect', label:'WINDOW / PASSING', win:[1060,1400]},
+        {c:['u4',380,110,260,150], shape:'pill', label:'GREEN / REFLECTED', mem:1, win:[1060,1400]},
+        {c:['road',0,0,736,480], shape:'vid', label:'REC / DRIVING HOME', win:[1060,1260]},
+        {c:['road',120,0,280,340], shape:'rect', label:'TRUNK / DARKENING', win:[1060,1300]},
+        {c:['dreamy',0,0,735,588], shape:'rect', label:'SHADOWS / LENGTHENED', win:[1080,1320]},
+        {c:['dreamy',300,300,435,288], shape:'pill', label:'GROUND / COOLING', win:[1100,1380]},
+        {c:['u6',0,0,720,500], shape:'vid', label:'REC / PATH, UNLIT', win:[1200,240]},
+        {c:['u6',380,0,340,300], shape:'rect', label:'ROOTS / RECURRING', mem:1, win:[1260,300]},
+        {c:['atm',0,0,110,290], shape:'rect', label:'BRANCH / SILHOUETTE'},
+        {c:['dl',738,1612,414,436], shape:'vid', label:'REC / WATER, NIGHT', win:[1300,300]},
+        {c:['dl',412,1615,325,433], shape:'rect', label:'MOON / THROUGH TREES', win:[1320,300]},
+
+        {c:['dl',697,0,455,475], s:.17, shape:'rect', label:'FRAME 18 / 3-004'},
+        {c:['dl',0,1075,1152,530], s:.24, shape:'rect', label:'OBSERVATION_112 / RECURRING'},
+        {c:['dl',697,480,455,480], s:.13, shape:'pill', label:'FRAME 19 / LATER'}
+      ],
+      texts: ['In the absence of distraction, the mind becomes its own landscape.','What remains?','The world becomes quiet. The mind does not always follow.','Darkness changes the scale of a thought.','A memory becomes louder in the absence of distraction.','Not everything that feels urgent is urgent.','Solitude can feel like freedom or absence.','The same thought, under a different light.','Morning will change the shape of this feeling.','Even this emotional state is temporary.'],
+      obs: ['Some thoughts belong to the exhaustion of the day.','Fatigue may affect emotional regulation.','Night can also offer intimacy, creativity and privacy.'],
+      annos: ['LUMINANCE / 0.03','ORBIT / UNRESOLVED','SIGNAL / QUIET','OBSERVATION_112 / RECURRING'],
+      interval: [2.5,5], life: [6,11], max: [3,5], move: 'still', big: ['QUIET','LOUDER','ALONE','WHAT REMAINS','LATER','STILL'],
+      trans: ['What was present becomes memory.','The light does not disappear all at once.','Neither do the feelings attached to it.'],
+      passage: ['Reduced external demands at night can create space for thoughts and emotions that went unnoticed or were postponed during the day.','Accumulated fatigue and insufficient sleep may affect emotional regulation, changing the scale of a thought without changing its truth.','Night is not exclusively sad. It can also provide intimacy, creativity, comfort, freedom and privacy.','Everything slows, contracts, repeats and dissolves.']
+    }
+  };
+
+  state = { t: 420, phase: 'boot', loadPct: 0, introIdx: -1, entryOpacity: 1, showEntry: true, sound: false, motion: true, panel: null, panelCh: 'day', vw: typeof window !== 'undefined' ? window.innerWidth : 1280, meta: { lux: '0.00', density: '0.00', motionI: '0.00', obs: 'OBS 00:00:00' }, boot: 0 };
+  refs = { root: React.createRef(), stage: React.createRef(), clockBox: React.createRef(), clockSvg: React.createRef(), readout: React.createRef(), question: React.createRef(), topbar: React.createRef(), ruler: React.createRef() };
+
+  sm(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  rnd(a, b) { return a + Math.random() * (b - a); }
+  pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  chapterOf(t) { return t >= 300 && t < 660 ? 'day' : t >= 660 && t < 1080 ? 'kom' : 'night'; }
+  weights(t) { const W = 50, a = this.sm(300 - W, 300 + W, t), b = this.sm(660 - W, 660 + W, t), c = this.sm(1080 - W, 1080 + W, t); const day = a * (1 - b), kom = b * (1 - c); return { day, kom, night: Math.max(0, 1 - day - kom) }; }
+  progress(c, t) { return c === 'day' ? (t - 300) / 360 : c === 'kom' ? (t - 660) / 420 : (((t - 1080) + 1440) % 1440) / 660; }
+  lightAt(t) { const L = Component.LIGHT; let i = 0; while (i < L.length - 2 && L[i + 1][0] <= t) i++; const a = L[i], b = L[i + 1], f = (t - a[0]) / (b[0] - a[0]); const m = (x, y) => x + (y - x) * f; return { L: m(a[1], b[1]), S: m(a[2], b[2]), col: a[3].map((v, k) => Math.round(m(v, b[3][k]))) }; }
+  stateAt(t) { return Component.STATES.find(s => t >= s[0] && t < s[1]) || Component.STATES[0]; }
+  fmt(t) { const m = Math.floor(t) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+
+  crop(el, c, bw, bh) {
+    const [src, iw, ih] = Component.SRC[c[0]], [x, y, w, h] = c.slice(1), s = Math.max(bw / w, bh / h);
+    el.style.backgroundImage = `url("${src}")`; el.style.backgroundRepeat = 'no-repeat';
+    el.style.backgroundSize = `${iw * s}px ${ih * s}px`;
+    el.style.backgroundPosition = `${-(x * s - (bw - w * s) / 2)}px ${-(y * s - (bh - h * s) / 2)}px`;
+  }
+  mk(tag, css, parent, ns) { const e = ns ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag); if (css) { if (ns) for (const k in css) e.setAttribute(k, css[k]); else Object.assign(e.style, css); } if (parent) parent.appendChild(e); return e; }
+
+  componentDidMount() {
+    this.t = this.state.t; this.env = 0; this.last = performance.now(); this.mx = .5; this.my = .5; this.px = 0; this.py = 0; this.lensOn = false;
+    this.texts = []; this.history = []; this.nextText = 0; this.frags = []; this.fragNext = { day: 0, kom: 0, night: 0 }; this.dTacc = 0; this.scrubAcc = 0; this.zTop = 10; this.fragId = 0;
+    this.onWheel = e => { if (this.state.phase !== 'live' || (e.target.closest && e.target.closest('[data-panel]'))) return; e.preventDefault(); this.tw = null; this.setT(this.t + e.deltaY * .2); };
+    this.refs.root.current.addEventListener('wheel', this.onWheel, { passive: false });
+    this.motion = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!this.motion) this.setState({ motion: false });
+    this.build();
+    this.onResize = () => { this.resize(); this.setState({ vw: window.innerWidth }); };
+    window.addEventListener('resize', this.onResize);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.resize());
+    this.onKey = e => this.key(e); window.addEventListener('keydown', this.onKey);
+    this.onVis = () => { if (!this.ac) return; if (document.hidden) this.ac.suspend(); else if (this.state.sound) this.ac.resume(); };
+    document.addEventListener('visibilitychange', this.onVis);
+    // preload
+    const keys = Object.keys(Component.SRC); let done = 0; this.bootStart = performance.now();
+    keys.forEach(k => { const im = new Image(); im.onload = im.onerror = () => { done++; this.setState({ loadPct: Math.round(done / keys.length * 100) }); if (done === keys.length) this.ready(); }; im.src = Component.SRC[k][0]; });
+    this.readyTO = setTimeout(() => this.ready(), 7000);
+    this.raf = requestAnimationFrame(n => this.tick(n));
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.onResize); window.removeEventListener('keydown', this.onKey); document.removeEventListener('visibilitychange', this.onVis); clearTimeout(this.readyTO); clearTimeout(this.burstTO); clearInterval(this.introTimer); if (this.ac) this.ac.close(); }
+  ready() { if (this.isReady) return; this.isReady = true; const wait = Math.max(0, 1800 - (performance.now() - this.bootStart)); setTimeout(() => this.setState({ phase: 'gate', loadPct: 100 }), wait); }
+
+  build() {
+    const st = this.refs.stage.current;
+    this.bgWrap = this.mk('div', { position: 'absolute', left: '-6%', top: '-6%', width: '112%', height: '112%', willChange: 'transform,filter' }, st);
+    this.bgs = [];
+    ['night', 'day', 'kom'].forEach(c => Component.D[c].bgs.forEach((b, i) => this.bgs.push({ c, i, b, el: this.mk('div', { position: 'absolute', inset: '0', opacity: '0', filter: Component.CF[c] }, this.bgWrap) })));
+    this.vids = ['day', 'kom', 'night'].map(c => ({ c, el: this.mk('div', { position: 'absolute', left: '-10%', top: '-10%', width: '120%', height: '120%', mixBlendMode: c === 'night' ? 'lighten' : 'screen', opacity: '0', filter: 'blur(1.5px) ' + Component.CF[c], willChange: 'transform,opacity' }, st) }));
+    this.chTint = { day: this.mk('div', { position: 'absolute', inset: '0', background: '#E89A3C', mixBlendMode: 'overlay', opacity: '0', pointerEvents: 'none' }, st), kom: this.mk('div', { position: 'absolute', inset: '0', background: '#A7B56E', mixBlendMode: 'soft-light', opacity: '0', pointerEvents: 'none' }, st), night: this.mk('div', { position: 'absolute', inset: '0', background: '#0c0c14', mixBlendMode: 'multiply', opacity: '0', pointerEvents: 'none' }, st) };
+    this.fragBack = this.mk('div', { position: 'absolute', inset: '0', pointerEvents: 'none' }, st);
+    this.grade = this.mk('div', { position: 'absolute', inset: '0', mixBlendMode: 'soft-light', opacity: '.55' }, st);
+    this.tint = this.mk('div', { position: 'absolute', inset: '0', background: '#34334B', mixBlendMode: 'multiply', opacity: '0' }, st);
+    this.leak = this.mk('div', { position: 'absolute', inset: '0', background: 'radial-gradient(ellipse at 12% 8%, rgba(242,200,130,.75), rgba(232,216,138,.25) 30%, transparent 60%)', mixBlendMode: 'screen', opacity: '0' }, st);
+    this.dapple = this.mk('div', { position: 'absolute', inset: '0', mixBlendMode: 'screen', opacity: '0', pointerEvents: 'none' }, st);
+    this.blobs = Array.from({ length: 8 }, (_, i) => ({ el: this.mk('div', { position: 'absolute', borderRadius: '50%', background: 'radial-gradient(circle, rgba(242,238,190,.6), rgba(232,216,138,.15) 40%, transparent 65%)' }, this.dapple), s: this.rnd(18, 44), ax: this.rnd(.1, .9), ay: this.rnd(.05, .8), f1: this.rnd(.00004, .00012), f2: this.rnd(.00005, .00014), p: this.rnd(0, 6.28), fl: this.rnd(.0004, .0012) }));
+    this.fog = this.mk('div', { position: 'absolute', inset: '-10%', background: 'radial-gradient(ellipse at 50% 85%, rgba(216,217,207,.55), transparent 60%), radial-gradient(ellipse at 20% 40%, rgba(209,203,220,.3), transparent 50%)', mixBlendMode: 'screen', opacity: '0' }, st);
+    this.vig = this.mk('div', { position: 'absolute', inset: '0', background: 'radial-gradient(ellipse at 55% 45%, transparent 45%, rgba(0,0,0,.55) 100%), linear-gradient(to top, rgba(0,0,0,.35), transparent 30%), linear-gradient(to bottom, rgba(0,0,0,.42), rgba(0,0,0,.18) 90px, transparent 150px), linear-gradient(to left, rgba(0,0,0,.28), transparent 70px), radial-gradient(ellipse at 84% 82%, rgba(0,0,0,.42), transparent 42%), radial-gradient(ellipse at 76% 40%, rgba(0,0,0,.28), transparent 40%)', pointerEvents: 'none' }, st);
+    this.grid = this.mk('div', { position: 'absolute', inset: '0', pointerEvents: 'none', backgroundImage: 'repeating-linear-gradient(90deg, rgba(242,238,220,.09) 0 1px, transparent 1px 8.333%), repeating-linear-gradient(0deg, rgba(242,238,220,.06) 0 1px, transparent 1px 12.5%)' }, st);
+    this.tunnel = this.mk('div', { position: 'absolute', inset: '0', perspective: '1000px', perspectiveOrigin: '50% 48%', overflow: 'hidden', pointerEvents: 'none' }, st);
+    this.world = this.mk('div', { position: 'absolute', left: '50%', top: '50%', width: '0', height: '0', transformStyle: 'preserve-3d' }, this.tunnel);
+    this.cards = Array.from({ length: 96 }, (_, k) => ({ k, tk: k * 15, el: null, hv: 0 }));
+    this.fragMid = this.mk('div', { position: 'absolute', inset: '0' }, st);
+    this.bigLayer = this.mk('div', { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden' }, st);
+    this.svg = this.mk('svg', { style: 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible' }, st, true);
+    this.buildGraphics();
+    this.webSvg = this.mk('svg', { style: 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible' }, st, true);
+    this.web = { solid: [], dash: [], nodes: [], labels: [] };
+    for (let i = 0; i < 36; i++) { this.web.solid.push(this.mk('line', { stroke: 'rgba(242,238,220,.85)', 'stroke-width': '.8', opacity: '0' }, this.webSvg, true)); this.web.dash.push(this.mk('line', { stroke: 'rgba(242,238,220,.7)', 'stroke-width': '.6', 'stroke-dasharray': '2 4', opacity: '0' }, this.webSvg, true)); }
+    for (let i = 0; i < 72; i++) this.web.nodes.push(this.mk('rect', { width: '5', height: '5', fill: 'none', stroke: '#F2EEDC', 'stroke-width': '1', opacity: '0' }, this.webSvg, true));
+    for (let i = 0; i < 6; i++) this.web.labels.push(this.mk('text', { fill: '#F2EEDC', 'font-family': 'Space Mono, monospace', 'font-size': '9.5', 'letter-spacing': '1.2', opacity: '0' }, this.webSvg, true));
+    this.fragFront = this.mk('div', { position: 'absolute', inset: '0' }, st);
+    this.textLayer = this.mk('div', { position: 'absolute', inset: '0', pointerEvents: 'none' }, st);
+    this.flash = this.mk('div', { position: 'absolute', inset: '0', pointerEvents: 'none', display: 'none' }, st);
+    this.hLine = this.mk('div', { position: 'absolute', left: '0', right: '0', top: '0', height: '1px', background: 'rgba(242,238,220,.6)', opacity: '0', pointerEvents: 'none' }, st);
+    this.vLine = this.mk('div', { position: 'absolute', top: '0', bottom: '0', left: '0', width: '1px', background: 'rgba(242,238,220,.6)', opacity: '0', pointerEvents: 'none' }, st);
+    st.addEventListener('pointerdown', e => { if (this.state.phase !== 'live' || (e.target.closest && e.target.closest('[data-frag],[data-txt]'))) return; const c = this.chapterOf(this.t); this.spawnFrag(c, { at: [e.clientX, e.clientY], depth: 2, label: 'CAPTURED / ' + this.fmt(this.t), life: 7000 }); this.burst(c, 2, true); });
+    this.transLayer = this.mk('div', { position: 'absolute', right: '9vw', top: '30vh', maxWidth: '460px', display: 'flex', flexDirection: 'column', gap: '6px', pointerEvents: 'none', fontFamily: "'Instrument Serif',serif", fontSize: 'clamp(24px,2.6vw,36px)', lineHeight: '1.08', textShadow: '0 0 2px rgba(0,0,0,.5), 0 0 16px rgba(0,0,0,.6)' }, st);
+    const grain = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+    this.grain = this.mk('div', { position: 'absolute', inset: '-60px', backgroundImage: grain, mixBlendMode: 'overlay', opacity: '.35', pointerEvents: 'none' }, st);
+    this.lens = this.mk('div', { position: 'absolute', left: '0', top: '0', width: '120px', height: '120px', marginLeft: '-60px', marginTop: '-60px', borderRadius: '0', border: '1px solid rgba(242,238,220,.7)', backdropFilter: 'contrast(1.2) saturate(1.5) brightness(1.15)', WebkitBackdropFilter: 'contrast(1.2) saturate(1.5) brightness(1.15)', opacity: '0', transition: 'opacity .6s', pointerEvents: 'none' }, st);
+    this.mk('div', { position: 'absolute', left: '50%', top: '-8px', bottom: '-8px', width: '1px', background: 'linear-gradient(rgba(242,238,220,.8) 0 14px, transparent 14px calc(100% - 14px), rgba(242,238,220,.8) 0)' }, this.lens);
+    this.mk('div', { position: 'absolute', top: '50%', left: '-8px', right: '-8px', height: '1px', background: 'linear-gradient(90deg, rgba(242,238,220,.8) 0 14px, transparent 14px calc(100% - 14px), rgba(242,238,220,.8) 0)' }, this.lens);
+    this.lensLbl = this.mk('div', { position: 'absolute', top: '128px', background: '#0c0c0f', padding: '2px 6px', left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontFamily: "'Space Mono',monospace", fontSize: '9.5px', letterSpacing: '.14em', textShadow: '0 0 10px rgba(0,0,0,.5)' }, this.lens);
+    [[this.bgWrap, 0], [this.fragBack, 1], [this.tunnel, 1], [this.fragMid, 2], [this.bigLayer, 3], [this.svg, 4], [this.webSvg, 4], [this.fragFront, 5], [this.textLayer, 6], [this.flash, 7], [this.transLayer, 8], [this.grain, 9], [this.hLine, 10], [this.vLine, 10], [this.lens, 10]].forEach(([el, z]) => { el.style.position = 'absolute'; el.style.zIndex = String(z); if (el !== this.lens && el !== this.hLine && el !== this.vLine && el !== this.bgWrap) el.style.isolation = 'isolate'; });
+    this.resize();
+  }
+  buildGraphics() {
+    const s = this.svg, line = 'rgba(242,238,220,.75)';
+    this.g = {};
+    this.g.day = this.mk('g', {}, s, true);
+    this.g.solar = this.mk('path', { fill: 'none', stroke: line, 'stroke-width': '1', 'stroke-dasharray': '2 6' }, this.g.day, true);
+    this.g.rings = [0, 1, 2].map(() => this.mk('circle', { fill: 'none', stroke: line, 'stroke-width': '1' }, this.g.day, true));
+    this.g.sun = this.mk('circle', { r: '7', fill: '#F2EEDC' }, this.g.day, true);
+    this.g.sunLbl = this.mk('text', { fill: '#F2EEDC', 'font-family': 'Space Mono, monospace', 'font-size': '10', 'letter-spacing': '1.5' }, this.g.day, true);
+    this.g.kom = this.mk('g', {}, s, true);
+    this.g.track = this.mk('polyline', { fill: 'none', stroke: line, 'stroke-width': '.8' }, this.g.kom, true);
+    this.g.pts = Array.from({ length: 10 }, () => ({ el: this.mk('circle', { r: '2.2', fill: '#F2EEDC' }, this.g.kom, true), ax: this.rnd(.3, .9), ay: this.rnd(.15, .7), rx: this.rnd(.03, .09), ry: this.rnd(.03, .08), f: this.rnd(.00008, .0002), p: this.rnd(0, 6.28) }));
+    this.g.boxes = [0, 3, 7].map(i => ({ i, r: this.mk('rect', { width: '22', height: '22', fill: 'none', stroke: '#F2EEDC', 'stroke-width': '1' }, this.g.kom, true), t: this.mk('text', { fill: '#F2EEDC', 'font-family': 'Space Mono, monospace', 'font-size': '9.5', 'letter-spacing': '1.2' }, this.g.kom, true) }));
+    this.g.night = this.mk('g', {}, s, true);
+    this.g.orbits = [1, 1.7, 2.5].map((k, i) => ({ k, e: this.mk('ellipse', { fill: 'none', stroke: 'rgba(209,203,220,.5)', 'stroke-width': '.8', 'stroke-dasharray': i === 1 ? '1 5' : 'none' }, this.g.night, true), d: this.mk('circle', { r: '3', fill: '#D1CBDC' }, this.g.night, true), sp: [.000035, -.00002, .000012][i], p: i * 2 }));
+    this.g.traj = this.mk('path', { fill: 'none', stroke: 'rgba(209,203,220,.7)', 'stroke-width': '1.4', 'stroke-dasharray': '0.5 9', 'stroke-linecap': 'round' }, this.g.night, true);
+  }
+  resize() {
+    const vw = window.innerWidth, vh = window.innerHeight; this.vw = vw; this.vh = vh;
+    const tb = this.refs.topbar.current; if (tb) { const rt = Math.round(tb.getBoundingClientRect().bottom + 16) + 'px'; if (this.state.rulerTop !== rt) setTimeout(() => this.setState({ rulerTop: rt }), 0); }
+    const bw = vw * 1.12, bh = vh * 1.12;
+    this.bgs.forEach(b => this.crop(b.el, b.b, bw, bh));
+    this.blobs.forEach(b => { b.el.style.width = b.el.style.height = b.s + 'vmax'; });
+    this.vids.forEach(v => this.crop(v.el, Component.D[v.c].vid, vw * 1.2, vh * 1.2));
+    if (this.cards) this.cards.forEach(cd => { if (cd.el) cd.el.remove(); cd.el = null; });
+  }
+  exclusions(pad) {
+    const out = [];
+    const els = ['clockBox', 'readout', 'question', 'topbar', 'ruler'].map(k => this.refs[k].current);
+    if (this.transLayer && this.transLayer.children.length) els.push(this.transLayer);
+    els.forEach(el => { if (el) { const r = el.getBoundingClientRect(); if (r.width) out.push({ x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 }); } });
+    return out;
+  }
+  hit(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
+
+  inWin(t, a) { if (!a) return true; return a[0] <= a[1] ? t >= a[0] && t < a[1] : t >= a[0] || t < a[1]; }
+  spawnFrag(c, opt) {
+    opt = opt || {};
+    const D = Component.D[c], t = this.t, vw = this.vw, vh = this.vh, mobile = vw < 760;
+    const used = new Set(this.frags.map(o => o.f)), usedL = new Set(this.frags.map(o => o.f.label));
+    let pool = D.frags.filter(f => this.inWin(t, f.win) && !used.has(f) && !usedL.has(f.label)); if (pool.length < 2) pool = pool.concat(D.frags.filter(f => !f.win && !used.has(f) && !usedL.has(f.label)));
+    if (opt.at && !pool.length) pool = D.frags;
+    if (!pool.length) return;
+    const f = this.pick(pool), r0 = Math.random();
+    let depth = opt.depth != null ? opt.depth : r0 < .24 ? 0 : r0 < .66 ? 1 : 2; if (f.shape === 'vid' && depth === 2 && !opt.at) depth = 1; if (f.shape === 'circle' && depth === 0) depth = 1;
+    const base = Math.min(vw, 1600) * (mobile ? 1.5 : 1), sz = [[.3, .44], [.15, .26], [.08, .13]][depth], ar = f.c[4] / f.c[3];
+    let bw = base * this.rnd(sz[0], sz[1]); if (mobile) bw = Math.min(bw, vw * .7);
+    let bh = f.shape === 'circle' ? bw : bw * ar;
+    const maxH = vh * [.55, .4, .26][depth]; if (bh > maxH) { const k = maxH / bh; bh *= k; bw *= k; }
+    let pos = null;
+    if (opt.at) pos = { x: Math.max(8, Math.min(vw - bw - 8, opt.at[0] - bw / 2)), y: Math.max(8, Math.min(vh - bh - 30, opt.at[1] - bh / 2)), w: bw, h: bh + 22 };
+    else {
+      const ex = this.exclusions(depth ? 14 : 0), others = this.frags.filter(o => depth ? o.depth > 0 : o.depth === 0).map(o => o.r);
+      for (let k = 0; k < 40 && !pos; k++) {
+        const q = { x: this.rnd(.03, .97) * vw - bw / 2, y: this.rnd(.12, .9) * vh - bh / 2, w: bw, h: bh + 22 };
+        if (q.x < 8 || q.y < this.minY() || q.x + bw > vw - 30 || q.y + bh + 22 > vh - 8) continue;
+        if (depth ? ex.some(e => this.hit(q, e)) : (ex[0] && this.hit(q, ex[0]))) continue;
+        if (depth && this.texts.some(x => !x.dead && this.hit({ x: q.x - 16, y: q.y - 16, w: q.w + 32, h: q.h + 32 }, x.r))) continue;
+        const ov = c === 'kom' ? 4 : 24;
+        if (others.some(p => this.hit({ x: q.x - ov, y: q.y - ov, w: q.w + ov * 2, h: q.h + ov * 2 }, p))) continue;
+        pos = q;
+      }
+    }
+    if (!pos) return;
+    const id = String(++this.fragId % 1000).padStart(3, '0');
+    const el = this.mk('div', { position: 'absolute', left: pos.x + 'px', top: pos.y + 'px', width: bw + 'px', opacity: '0', pointerEvents: 'none', cursor: 'grab', zIndex: String(++this.zTop), touchAction: 'none' }, [this.fragBack, this.fragMid, this.fragFront][depth]);
+    el.dataset.frag = '1';
+    let tc = null;
+    if (depth) {
+      const bar = this.mk('div', { display: 'flex', justifyContent: 'space-between', gap: '10px', background: '#0c0c0f', color: '#F2EEDC', fontFamily: "'Space Mono',monospace", fontSize: '9.5px', letterSpacing: '.12em', padding: '3px 6px', whiteSpace: 'nowrap', overflow: 'hidden', boxSizing: 'border-box', width: '100%' }, el);
+      const l = this.mk('span', { overflow: 'hidden', textOverflow: 'ellipsis' }, bar); l.textContent = (f.shape === 'vid' ? '● ' : '') + '[' + id + '] ' + (opt.label || f.label);
+      tc = this.mk('span', { flex: 'none' }, bar); tc.textContent = this.fmt(t);
+    }
+    const box = this.mk('div', { position: 'relative', width: bw + 'px', height: bh + 'px', overflow: 'hidden', borderRadius: f.shape === 'circle' ? '50%' : '0', border: depth ? '1px solid #F2EEDC' : '1px solid rgba(242,238,220,.45)', boxSizing: 'border-box' }, el);
+    let mov = null, frames = null;
+    if (f.shape === 'vid') {
+      mov = this.mk('div', { position: 'absolute', left: '-15%', top: '-15%', width: '130%', height: '130%' }, box);
+      const [k, x, y, w0, h0] = f.c; frames = [f.c].concat(Array.from({ length: 5 }, () => { const s = this.rnd(.55, .88), fw = w0 * s, fh = h0 * s; return [k, x + this.rnd(0, w0 - fw), y + this.rnd(0, h0 - fh), fw, fh]; }));
+      this.crop(mov, f.c, bw * 1.3, bh * 1.3);
+      this.mk('div', { position: 'absolute', inset: '0', background: 'repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px)' }, box);
+    } else this.crop(box, f.c, bw, bh);
+    const lr = { day: [4, 9], kom: [2.5, 6], night: [5, 11] }[c];
+    const o = { el, box, mov, frames, tc: f.shape === 'vid' ? tc : null, f, c, depth, grade: this.gradeFor(c), r: pos, x: pos.x, y: pos.y, w: bw, h: bh, bt: t, age: 0, life: opt.life || this.rnd(lr[0], lr[1]) * 1000, hover: false, lastF: '', cur: { x: pos.x, y: pos.y }, vis: 0 };
+    if (depth) {
+      el.addEventListener('pointerenter', () => { o.hover = true; });
+      el.addEventListener('pointerleave', () => { if (!o.drag) o.hover = false; });
+      el.addEventListener('pointerdown', e => { e.stopPropagation(); el.setPointerCapture(e.pointerId); o.drag = { sx: e.clientX, sy: e.clientY, ox: o.x, oy: o.y }; o.hover = true; el.style.zIndex = String(++this.zTop); el.style.cursor = 'grabbing'; });
+      el.addEventListener('pointermove', e => { if (!o.drag) return; o.x = o.drag.ox + e.clientX - o.drag.sx; o.y = o.drag.oy + e.clientY - o.drag.sy; el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; });
+      const end = e => { if (!o.drag) return; o.drag = null; o.r = { x: o.x, y: o.y, w: o.w, h: o.h + 22 }; el.style.cursor = 'grab'; if (e.pointerType !== 'mouse') o.hover = false; };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    }
+    this.frags.push(o);
+  }
+  updateFrags(dt, dTm, w, E, now) {
+    const OUT = 420, mo = this.state.motion;
+    this.frags = this.frags.filter(o => {
+      if (!o.hover) o.age += dt * (mo ? 1 : .7) + dTm * 300;
+      if (w[o.c] < .05 && o.age < o.life - OUT) o.age = o.life - OUT;
+      if (o.age >= o.life) { o.el.remove(); return false; }
+      const fr = o.c === 'night' ? 110 : 60, inF = o.age < fr * 4, outF = o.age > o.life - OUT;
+      let on = 1; if (inF) on = Math.floor(o.age / fr) % 2 === 0 ? 1 : 0; else if (outF) on = Math.floor((o.life - o.age) / fr) % 2 === 0 ? 1 : 0;
+      if (o.hover) on = 1;
+      o.vis = on * (outF ? .6 : 1);
+      const op = on * Math.min(1, w[o.c] * 3) * (o.depth ? 1 : .8);
+      o.el.style.opacity = op; if (o.depth) o.el.style.pointerEvents = op > .2 ? 'auto' : 'none';
+      let fl = (inF && o.age < fr * 2 ? 'invert(1) ' : '') + ['grayscale(1) contrast(1.6) brightness(.85)', 'contrast(1.15) saturate(1.1)', ''][o.depth] + (o.c === 'night' && !o.hover ? ' brightness(.85)' : '') + (o.hover ? ' contrast(1.25) saturate(1.4)' : '');
+      fl = (o.grade + ' ' + fl).trim() || 'none';
+      if (fl !== o.lastF) { o.lastF = fl; o.box.style.filter = fl; }
+      const par = [10, 26, 48][o.depth];
+      if (!o.drag && mo && Math.random() < .003) { o.jx = this.rnd(-24, 24); o.jy = this.rnd(-16, 16); }
+      const dx = (o.jx || 0) - this.px * par, dy = (o.jy || 0) - this.py * par * .7;
+      o.cur.x = o.x + dx; o.cur.y = o.y + dy;
+      o.el.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+      if (o.frames && mo && now - (o.ft || 0) > (o.c === 'night' ? 220 : 120)) { o.ft = now; o.fi = ((o.fi || 0) + 1) % o.frames.length; this.crop(o.mov, o.frames[o.fi], o.w * 1.3, o.h * 1.3); }
+      if (o.tc) { const s = Math.floor(o.age / 1000); if (s !== o.ls) { o.ls = s; o.tc.textContent = '00:' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); } }
+      return true;
+    });
+  }
+  burst(c, n, partial) {
+    if (!this.state.motion || this.bursting) return; this.bursting = true;
+    const D = Component.D[c], crops = D.bgs.concat(D.frags.map(f => f.c)), F = this.flash, vw = this.vw, vh = this.vh;
+    let i = 0;
+    const step = () => {
+      F.innerHTML = '';
+      if (i >= n) { F.style.display = 'none'; this.bursting = false; this.lastBurst = performance.now(); return; }
+      F.style.display = 'block';
+      const kind = partial ? (Math.random() < .85 ? 'rect' : 'black') : this.pick(['full', 'full', 'rect', 'rect', 'black', 'split']);
+      const filt = (this.gradeFor(c) + ' ' + this.pick(['', '', 'invert(1)', 'grayscale(1) contrast(2)', 'contrast(1.5) saturate(1.8)'])).trim() || 'none';
+      if (kind === 'black') { const bk = this.mk('div', { position: 'absolute', inset: '0', background: '#0c0c0f' }, F); const tx = this.mk('div', { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', fontFamily: "'Space Mono',monospace", fontSize: '11px', letterSpacing: '.2em', color: '#F2EEDC' }, bk); tx.textContent = 'FRAME ' + String(Math.floor(this.rnd(0, 999))).padStart(3, '0') + ' / ' + this.fmt(this.t); }
+      else if (kind === 'full') { const d = this.mk('div', { position: 'absolute', inset: '0', filter: filt }, F); this.crop(d, this.pick(crops), vw, vh); }
+      else if (kind === 'split') { [0, 1].forEach(k => { const d = this.mk('div', { position: 'absolute', top: '0', bottom: '0', left: k ? '50%' : '0', width: '50%', filter: k ? filt : (this.gradeFor(c) || 'none') }, F); this.crop(d, this.pick(crops), vw / 2, vh); }); }
+      else { const m = 1 + Math.floor(this.rnd(1, 4)); for (let k = 0; k < m; k++) { const w = this.rnd(.18, .45) * vw, h = w * this.rnd(.55, 1); const d = this.mk('div', { position: 'absolute', left: this.rnd(0, Math.max(1, vw - w)) + 'px', top: this.rnd(90, Math.max(100, vh - h)) + 'px', width: w + 'px', height: h + 'px', border: '1px solid #F2EEDC', filter: filt }, F); this.crop(d, this.pick(crops), w, h); } }
+      i++; this.burstTO = setTimeout(step, this.rnd(65, 120));
+    };
+    step();
+  }
+  bigWord(c) {
+    if (!this.state.motion) return;
+    const el = this.mk('div', { position: 'absolute', left: this.rnd(-.05, .5) * this.vw + 'px', top: this.rnd(.15, .7) * this.vh + 'px', fontFamily: "'Helvetica Neue',Helvetica,Arial,sans-serif", fontWeight: '700', fontSize: 'clamp(72px,' + this.rnd(12, 19).toFixed(1) + 'vw,300px)', lineHeight: '.8', letterSpacing: '-0.06em', textTransform: 'uppercase', color: '#F2EEDC', mixBlendMode: 'difference', whiteSpace: 'nowrap' }, this.bigLayer);
+    el.textContent = this.pick(Component.D[c].big);
+    const life = this.rnd(450, 1100) * (c === 'night' ? 1.8 : 1);
+    if (Math.random() < .4) { const o2 = el.cloneNode(true); Object.assign(o2.style, { color: 'transparent', webkitTextStroke: '1px #F2EEDC', mixBlendMode: 'normal', transform: 'translate(' + this.rnd(-40, 40) + 'px,' + this.rnd(20, 60) + 'px)' }); this.bigLayer.appendChild(o2); setTimeout(() => o2.remove(), life + 160); }
+    setTimeout(() => el.remove(), life);
+  }
+  makeCard(cd) {
+    const c = this.chapterOf(cd.tk), D = Component.D[c], vw = this.vw, vh = this.vh;
+    let pool = D.frags.filter(f => this.inWin(cd.tk, f.win)); if (!pool.length) pool = D.frags;
+    let f = this.pick(pool); const side = cd.k % 5 === 0 ? 0 : (cd.k % 2 ? -1 : 1);
+    if (Math.random() < .65) { const [ik, x, y, w0, h0] = f.c, sc = this.rnd(.35, .7), fw = w0 * sc, fh = h0 * this.rnd(.35, .75); f = Object.assign({}, f, { c: [ik, x + this.rnd(0, w0 - fw), y + this.rnd(0, h0 - fh), fw, fh], label: f.label.split(' / ')[0] + ' / DETAIL ×' + (1 / sc).toFixed(1) }); }
+    const w = (side ? this.rnd(.17, .27) : this.rnd(.12, .18)) * Math.min(vw, 1600) * (vw < 760 ? 1.6 : 1);
+    const h = f.shape === 'circle' ? w : Math.min(w * f.c[4] / f.c[3], vh * .45);
+    const el = this.mk('div', { position: 'absolute', left: -w / 2 + 'px', top: -h / 2 + 'px', width: w + 'px', backfaceVisibility: 'hidden', pointerEvents: 'none', cursor: 'pointer', willChange: 'transform,opacity', opacity: '0' }, this.world);
+    el.dataset.frag = '1';
+    const bar = this.mk('div', { display: 'flex', justifyContent: 'space-between', gap: '10px', background: '#0c0c0f', color: '#F2EEDC', fontFamily: "'Space Mono',monospace", fontSize: '9.5px', letterSpacing: '.12em', padding: '3px 6px', whiteSpace: 'nowrap', overflow: 'hidden' }, el);
+    const l = this.mk('span', { overflow: 'hidden', textOverflow: 'ellipsis' }, bar); l.textContent = f.label;
+    const r = this.mk('span', { flex: 'none', color: '#E8D88A' }, bar); r.textContent = this.fmt(cd.tk);
+    const box = this.mk('div', { width: w + 'px', height: h + 'px', border: '1px solid #F2EEDC', boxSizing: 'border-box', borderRadius: f.shape === 'circle' ? '50%' : '0' }, el);
+    this.crop(box, f.c, w, h); box.style.filter = this.gradeFor(c) || 'none';
+    el.addEventListener('click', e => { e.stopPropagation(); this.goTo(cd.tk + 2); });
+    el.addEventListener('pointerenter', () => { cd.hov = 1; }); el.addEventListener('pointerleave', () => { cd.hov = 0; });
+    Object.assign(cd, { el, c, side, x: side ? side * vw * this.rnd(.2, .32) : this.rnd(-.08, .08) * vw, y: side ? this.rnd(-.16, .12) * vh : this.rnd(-.24, -.12) * vh, rot: side ? -side * this.rnd(18, 30) : 0 });
+  }
+  updateTunnel() {
+    if (this.camT == null) this.camT = this.t;
+    const K = this.vw < 760 ? 10 : 16, mo = this.state.motion;
+    let d = ((this.t - this.camT) % 1440 + 1440) % 1440; if (d > 720) d -= 1440;
+    this.camT = ((this.camT + d * .12) % 1440 + 1440) % 1440;
+    const drift = mo ? Math.sin(this.env / 6000) * 3 : 0;
+    this.world.style.transform = 'rotateX(' + (-this.py * 7).toFixed(2) + 'deg) rotateY(' + (this.px * 12).toFixed(2) + 'deg)';
+    if (!this.tExT || this.last - this.tExT > 400) { this.tExT = this.last; this.tEx = this.exclusions(8); }
+    this.cards.forEach(cd => {
+      let dtm = ((cd.tk - this.camT) % 1440 + 1440) % 1440; if (dtm > 1380) dtm -= 1440;
+      if (!(dtm > -32 && dtm < 250)) { if (cd.el) { cd.el.remove(); cd.el = null; } return; }
+      if (!cd.el) this.makeCard(cd);
+      cd.hv += ((cd.hov ? 1 : 0) - cd.hv) * .12;
+      const z = (-dtm + drift) * K + cd.hv * 140;
+      const o = (1 - this.sm(190, 250, dtm)) * this.sm(-32, 6, dtm);
+      if (!cd.exT || this.last - cd.exT > 200) { cd.exT = this.last; const r = cd.el.getBoundingClientRect(), q = { x: r.left, y: r.top, w: r.width, h: r.height }; cd.blk = r.width > 0 && (this.tEx || []).some(e => this.hit(q, e)); }
+      cd.bk = (cd.bk || 0) + ((cd.blk && !cd.hov ? 1 : 0) - (cd.bk || 0)) * .15;
+      const oo = o * (1 - cd.bk * .85);
+      cd.el.style.opacity = oo.toFixed(3); cd.el.style.pointerEvents = oo > .3 ? 'auto' : 'none';
+      cd.el.style.transform = 'translate3d(' + cd.x.toFixed(1) + 'px,' + cd.y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) rotateY(' + (cd.rot * (1 - cd.hv)).toFixed(2) + 'deg)';
+    });
+  }
+  gradeFor(c) {
+    const C = Component.CF, r = Math.random();
+    if (c === 'day') return r < .55 ? C.day : r < .8 ? '' : 'saturate(1.1) contrast(1.05)';
+    if (c === 'night') return r < .6 ? C.night : 'brightness(.88) saturate(.85)';
+    return this.pick([C.kom, C.kom, C.day, '', '', 'saturate(.85) hue-rotate(18deg) brightness(.92)', 'sepia(.15) saturate(1.3) hue-rotate(-20deg)', 'brightness(.85) saturate(.8) hue-rotate(8deg)']);
+  }
+  minY() { const r = this.refs.ruler.current; return r ? r.getBoundingClientRect().bottom + 14 : 124; }
+  fromRuler(e) { const r = this.refs.ruler.current.getBoundingClientRect(); this.setT(Math.max(0, Math.min(1439.9, (e.clientX - r.left) / r.width * 1440))); }
+  updateWeb(w, now) {
+    const L = this.web, ch = this.chapterOf(this.t), vis = this.frags.filter(o => o.vis * Math.min(1, w[o.c] * 1.4) > .08);
+    const pts = o => { const x = o.cur.x, y = o.cur.y, W = o.w, H = o.h, m = [[x + W / 2, y], [x + W, y + H / 2], [x + W / 2, y + H], [x, y + H / 2]]; return o.f.shape === 'rect' || o.f.shape === 'vid' ? m.concat([[x, y], [x + W, y], [x + W, y + H], [x, y + H]]) : m; };
+    const near = (P, q) => { let best = P[0], bd = 1e12; P.forEach(p => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < bd) { bd = d; best = p; } }); return best; };
+    const ctr = o => [o.cur.x + o.w / 2, o.cur.y + o.h / 2];
+    const pairs = [], seen = new Set();
+    vis.forEach((a, i) => { const ca = ctr(a); vis.map((b, j) => j === i ? null : { j, d: (ctr(b)[0] - ca[0]) ** 2 + (ctr(b)[1] - ca[1]) ** 2 }).filter(Boolean).sort((p, q) => p.d - q.d).slice(0, (a.c === 'kom' ? 2 : 1) + (a.depth === 2 ? 1 : 0)).forEach(({ j }) => { const key = i < j ? i + '-' + j : j + '-' + i; if (!seen.has(key)) { seen.add(key); pairs.push([a, vis[j]]); } }); });
+    let li = 0, ni = 0, lb = 0;
+    const node = (x, y, op) => { if (ni >= L.nodes.length) return; const n = L.nodes[ni++]; n.setAttribute('x', x - 2.5); n.setAttribute('y', y - 2.5); n.setAttribute('opacity', op.toFixed(3)); };
+    const seg = (p, q, op, layered, label) => {
+      if (li >= L.solid.length || op < .01) return; const s = L.solid[li], d = L.dash[li]; li++;
+      s.setAttribute('x1', p[0]); s.setAttribute('y1', p[1]); s.setAttribute('x2', q[0]); s.setAttribute('y2', q[1]); s.setAttribute('opacity', op.toFixed(3));
+      if (layered) { const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len * 6, ny = dx / len * 6; d.setAttribute('x1', p[0] + nx); d.setAttribute('y1', p[1] + ny); d.setAttribute('x2', q[0] + nx); d.setAttribute('y2', q[1] + ny); d.setAttribute('opacity', (op * .6).toFixed(3)); } else d.setAttribute('opacity', 0);
+      node(p[0], p[1], op); node(q[0], q[1], op);
+      const mx = (p[0] + q[0]) / 2 + 8, my = (p[1] + q[1]) / 2 - 6;
+      if (label && lb < L.labels.length && Math.hypot(q[0] - p[0], q[1] - p[1]) > 180 && !(this.gEx || []).some(e => this.hit({ x: mx, y: my - 10, w: 120, h: 14 }, e))) { const t = L.labels[lb++]; t.setAttribute('x', mx); t.setAttribute('y', my); t.setAttribute('opacity', op.toFixed(3)); t.textContent = label; }
+    };
+    pairs.forEach(([a, b], k) => { const p = near(pts(a), ctr(b)), q0 = near(pts(b), ctr(a)), g = Math.min(a.vis, b.vis), q = [p[0] + (q0[0] - p[0]) * g, p[1] + (q0[1] - p[1]) * g]; seg(p, q, Math.min(.9, g * Math.min(w[a.c], w[b.c]) * 1.3 * (a.depth && b.depth ? .85 : .4)), a.c === 'kom' || k % 3 === 0, k % 2 === 0 ? `${this.fmt(a.bt)} — ${this.fmt(b.bt)}` : null); });
+    if (vis.length) this.texts.forEach(x => { if (x.type !== 'anno' || x.dead) return; const r = x.el.getBoundingClientRect(), p = [r.left - 4, r.top + r.height / 2]; let best = null, bd = 1e12; vis.forEach(o => { if (!o.depth) return; const c = ctr(o), d = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2; if (d < bd) { bd = d; best = o; } }); if (best) seg(p, near(pts(best), p), .6 * best.vis * this.sm(0, 1500, now - x.born), false, null); });
+    for (; li < L.solid.length; li++) { L.solid[li].setAttribute('opacity', 0); L.dash[li].setAttribute('opacity', 0); }
+    for (; ni < L.nodes.length; ni++) L.nodes[ni].setAttribute('opacity', 0);
+    for (; lb < L.labels.length; lb++) L.labels[lb].setAttribute('opacity', 0);
+    if (this.webCh !== ch) { this.webCh = ch; L.solid.forEach(s => s.setAttribute('stroke-dasharray', ch === 'night' ? '1 6' : 'none')); }
+  }
+
+  spawnText(c, st) {
+    const D = Component.D[c], vw = this.vw, vh = this.vh, mobile = vw < 760, night = c === 'night';
+    let type = Math.random(), text;
+    const echo = !st && night && this.history.length > 2 && Math.random() < .35;
+    if (st) { type = 'state'; text = st[4]; }
+    else if (echo) { type = 'emo'; text = this.pick(this.history); }
+    else if (type < .58) { type = 'emo'; text = this.pick(D.texts); }
+    else if (type < .78) { type = 'obs'; text = this.pick(D.obs); }
+    else { type = 'anno'; const onL = new Set(this.frags.map(o => o.f.label)); const an = D.annos.filter(a => !onL.has(a)); text = Math.random() < .4 || !an.length ? `T ${this.fmt(this.t)} / ${this.pick(['RECORDED', 'NOTED', 'PASSING', 'UNREPEATABLE', 'ALREADY PAST'])}` : this.pick(an); }
+    const isQ = type === 'emo' && text.trim().endsWith('?');
+    const el = this.mk('div', { position: 'absolute', left: '0', top: '0', pointerEvents: 'auto', cursor: 'pointer', zIndex: '2', textShadow: '0 0 2px rgba(0,0,0,.5), 0 0 16px rgba(0,0,0,.55)', color: '#F2EEDC', willChange: 'transform,opacity' }, this.textLayer);
+    el.dataset.txt = '1';
+    el.addEventListener('click', () => this.openPanel('passage', c));
+    const words = text.split(' ');
+    let spans = [];
+    const scatter = type === 'emo' && !night && !mobile && words.length <= 6 && Math.random() < .4;
+    if (type === 'emo') {
+      Object.assign(el.style, { fontFamily: "'Instrument Serif',serif", fontStyle: isQ ? 'italic' : 'normal', fontSize: (mobile ? 22 : c === 'kom' ? 27 : 31) + 'px', lineHeight: '1.05', maxWidth: mobile ? '70vw' : '380px', textWrap: 'pretty' });
+      if (echo) { el.style.letterSpacing = '.16em'; el.style.opacity = '.55'; }
+      if (scatter) {
+        el.style.maxWidth = 'none';
+        let x = 0, y = 0;
+        words.forEach(w => { const s = this.mk('span', { position: 'absolute', left: x + 'px', top: y + 'px', whiteSpace: 'nowrap' }, el); s.textContent = w; spans.push(s); x += this.rnd(70, 150); y += this.rnd(38, 70); });
+        el.style.width = (x + 60) + 'px'; el.style.height = (y + 20) + 'px';
+      } else words.forEach((w, i) => { const s = this.mk('span', {}, el); s.textContent = w + (i < words.length - 1 ? ' ' : ''); spans.push(s); });
+      if (night && Math.random() < .55) {
+        [.4, .18].forEach((op, k) => { const r = this.mk('div', { opacity: String(op), marginTop: '.08em', letterSpacing: (k + 1) * .06 + 'em' }, el); r.textContent = text; spans.push(r); });
+      }
+    } else if (type === 'state') {
+      Object.assign(el.style, { display: 'flex', flexDirection: 'column', gap: '8px', maxWidth: '440px' });
+      const k = this.mk('div', { fontFamily: "'Space Mono',monospace", fontSize: '10.5px', letterSpacing: '.14em' }, el); k.textContent = `${this.fmt(st[0])} / ${st[2].toUpperCase()}`;
+      const s = this.mk('div', { fontFamily: "'Instrument Serif',serif", fontSize: (mobile ? 26 : 40) + 'px', lineHeight: '1' }, el); s.textContent = text; spans = [k, s];
+    } else if (type === 'obs') {
+      Object.assign(el.style, { fontSize: '14px', lineHeight: '1.35', maxWidth: '250px', display: 'flex', gap: '8px', background: '#F2EEDC', color: '#0c0c0f', padding: '8px 10px', textShadow: 'none' });
+      const p = this.mk('span', { fontFamily: "'Space Mono',monospace", fontSize: '11px', flex: 'none', paddingTop: '1px' }, el); p.textContent = '[+]';
+      const s = this.mk('span', {}, el); s.textContent = text; spans = [p, s];
+    } else {
+      Object.assign(el.style, { fontFamily: "'Space Mono',monospace", fontSize: '10.5px', letterSpacing: '.14em', display: 'flex', alignItems: 'center', gap: '10px', whiteSpace: 'nowrap', background: '#0c0c0f', padding: '4px 8px', textShadow: 'none' });
+      this.mk('span', { width: '7px', height: '7px', border: '1px solid #F2EEDC', flex: 'none' }, el);
+      this.mk('span', { width: '28px', height: '1px', background: '#F2EEDC', flex: 'none' }, el);
+      const s = this.mk('span', {}, el); s.textContent = text; spans = [s];
+    }
+    spans.forEach(s => { s.dataset.op = s.style.opacity || '1'; s.style.opacity = '0'; });
+    const w = el.offsetWidth, h = el.offsetHeight, ex = this.exclusions(18);
+    let pos = null;
+    for (let k = 0; k < 36 && !pos; k++) {
+      const r = { x: this.rnd(24, vw - w - 40), y: this.rnd(this.minY(), vh - h - 60), w, h };
+      if (ex.some(e => this.hit(r, e))) continue;
+      if (this.texts.some(t => this.hit({ x: r.x - 30, y: r.y - 30, w: r.w + 60, h: r.h + 60 }, t.r))) continue;
+      if (this.frags.some(o => o.depth > 0 && o.age < o.life - 420 && this.hit({ x: r.x - 16, y: r.y - 16, w: r.w + 32, h: r.h + 32 }, o.r))) continue;
+      pos = r;
+    }
+    if (!pos) { el.remove(); return; }
+    el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px';
+    const life = this.rnd(D.life[0], D.life[1]) * 1000;
+    let dx = 0, dy = 0;
+    if (this.state.motion) { if (D.move === 'up') dy = -this.rnd(40, 90); else if (D.move === 'multi') { const a = this.rnd(0, 6.28); dx = Math.cos(a) * 50; dy = Math.sin(a) * 40; } }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      spans.forEach((s, i) => setTimeout(() => { s.style.opacity = s.dataset.op; }, i * 55));
+      el.style.transition = `transform ${life + 2500}ms linear, opacity 2.4s ease, filter 2.4s ease`;
+
+    }));
+    const item = { el, c, type, born: performance.now(), r: pos, die: performance.now() + life };
+    this.texts.push(item);
+    if (type === 'emo' && !echo) { this.history.push(text); if (this.history.length > 14) this.history.shift(); }
+  }
+  killText(item) { item.dead = true; const el = item.el; let k = 0; const f = () => { k++; el.style.opacity = k % 2 ? '0' : '1'; if (k < 5) setTimeout(f, 55); else el.remove(); }; f(); }
+  playTransition(to) {
+    clearTimeout(this.transTO); clearTimeout(this.transClr); this.transLayer.innerHTML = '';
+    if (this.vw < 760) return;
+    this.transLayer.style.top = Math.max(this.minY() + 10, this.vh * .3) + 'px';
+    const tr = { x: this.vw * .91 - 460, y: this.vh * .3 - 20, w: 480, h: 180 };
+    this.texts.forEach(x => { if (this.hit(x.r, tr)) this.killText(x, true); });
+    this.frags.forEach(o => { if (o.depth && this.hit(o.r, tr)) o.age = Math.max(o.age, o.life - 420); });
+    const lines = Component.D[to].trans;
+    lines.forEach((l, i) => { const d = this.mk('div', { opacity: '0', background: '#F2EEDC', color: '#0c0c0f', padding: '2px 10px 4px', width: 'fit-content', textShadow: 'none' }, this.transLayer); d.textContent = l; setTimeout(() => { d.style.opacity = '1'; }, 200 + i * 650); });
+    this.transTO = setTimeout(() => { [...this.transLayer.children].forEach(d => { d.style.opacity = '0'; }); }, 5200);
+    this.transClr = setTimeout(() => { this.transLayer.innerHTML = ''; }, 5400);
+  }
+
+  tick(now) {
+    this.raf = requestAnimationFrame(n => this.tick(n));
+    const dt = Math.min(64, now - this.last); this.last = now;
+    if (this.tw) {
+      const k = Math.min(1, (now - this.tw.start) / this.tw.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      this.setT(this.tw.from + this.tw.delta * e, true); if (k >= 1) this.tw = null;
+    }
+    const t = this.t, w = this.weights(t), P = this.lightAt(t), ch = this.chapterOf(t), mo = this.state.motion ? 1 : 0;
+    const speed = w.day * 1.8 + w.kom * 2.2 + w.night * 1.1; this.env += dt * (mo ? speed : 0);
+    const E = this.env, vw = this.vw, vh = this.vh, live = this.state.phase === 'live';
+    // parallax + drift
+    this.px += ((this.mx - .5) * mo - this.px) * .04; this.py += ((this.my - .5) * mo - this.py) * .04;
+    this.bgWrap.style.transform = `translate(${-this.px * 22 + Math.sin(E / 60000 * 6.28) * 18}px, ${-this.py * 14 + Math.cos(E / 80000 * 6.28) * 10}px)`;
+    // backgrounds: weighted stack
+    const segW = {};
+    ['day', 'kom', 'night'].forEach(c => { const n = Component.D[c].bgs.length, pos = Math.max(0, Math.min(1, this.progress(c, t))) * (n - 1), k = Math.min(n - 2, Math.floor(pos)), f = this.sm(.2, .8, pos - k); segW[c] = Array.from({ length: n }, (_, i) => i === k ? 1 - f : i === k + 1 ? f : 0); });
+    this.vids.forEach(v => { const k = { day: .22, kom: .22, night: .22 }[v.c]; v.el.style.opacity = (w[v.c] * k * (.8 + .2 * Math.sin(E / 7000 + v.c.length))).toFixed(3); v.el.style.transform = v.c === 'night' ? `translateX(${Math.sin(E / 18000) * vw * .06}px) scale(1.05)` : `scale(${1.05 + .04 * Math.sin(E / 30000 * 6.28)}) rotate(${Math.sin(E / 50000) * 1.5}deg) translate(${Math.sin(E / 23000) * 20}px,${Math.cos(E / 27000) * 14}px)`; });
+    let acc = 0;
+    this.bgs.forEach((b, i) => { const wt = w[b.c] * segW[b.c][b.i]; acc += wt; const op = i === 0 ? 1 : (acc > 0.0001 ? wt / acc : 0); if (Math.abs((b.op || 0) - op) > .002) { b.op = op; b.el.style.opacity = op.toFixed(3); } });
+    const fil = `brightness(${P.L.toFixed(2)}) saturate(${P.S.toFixed(2)}) contrast(1.08) blur(.5px)`;
+    if (fil !== this.lastFil) { this.lastFil = fil; this.bgWrap.style.filter = fil; }
+    this.grade.style.background = `rgb(${P.col.join(',')})`;
+    this.tint.style.opacity = (w.night * .28).toFixed(3);
+    this.chTint.day.style.opacity = (w.day * .42).toFixed(3); this.chTint.kom.style.opacity = (w.kom * .32).toFixed(3); this.chTint.night.style.opacity = (w.night * .22).toFixed(3);
+    this.leak.style.opacity = (w.day * (.2 + .6 * this.sm(330, 640, t)) * (.85 + .15 * Math.sin(E / 9000))).toFixed(3);
+    this.dapple.style.opacity = (w.kom * .3).toFixed(3);
+    this.blobs.forEach(b => { b.el.style.transform = `translate(${(b.ax + Math.sin(E * b.f1 + b.p) * .12) * vw}px, ${(b.ay + Math.cos(E * b.f2 + b.p) * .1) * vh}px) translate(-50%,-50%)`; b.el.style.opacity = (.45 + .55 * Math.abs(Math.sin(E * b.fl + b.p) * Math.sin(E * b.fl * 1.7))).toFixed(3); });
+    this.fog.style.opacity = (w.night * (.28 + .12 * Math.sin(E / 14000 * 6.28)) + w.day * (1 - this.sm(300, 470, t)) * .55).toFixed(3);
+    this.fog.style.transform = `translateX(${Math.sin(E / 70000 * 6.28) * 40}px)`;
+    if (!this.gt || now - this.gt > 90) { this.gt = now; this.grain.style.transform = `translate(${this.rnd(-50, 50) | 0}px,${this.rnd(-50, 50) | 0}px)`; this.grain.style.opacity = (.42 + w.night * .2).toFixed(2); }
+    const dTm = this.dTacc; this.dTacc = 0;
+    this.updateFrags(dt, dTm, w, E, now);
+    if (this.isReady) this.updateTunnel();
+    if (this.isReady) ['day', 'kom', 'night'].forEach(c => {
+      if (w[c] < .1) return;
+      const dens = c === 'night' ? 1 - .5 * this.sm(1200, 1380, t < 300 ? t + 1440 : t) : .7 + .3 * Math.min(1, Math.max(0, this.progress(c, t)));
+      const target = Math.round({ day: 4, kom: 6, night: 3 }[c] * (vw < 760 ? .5 : 1) * w[c] * dens);
+      const n = this.frags.filter(o => o.c === c && o.age < o.life - 420).length;
+      this.fragNext[c] -= dTm * 40;
+      if (n < target && now > this.fragNext[c]) { this.spawnFrag(c); const si = { day: [.35, .9], kom: [.2, .6], night: [.7, 1.6] }[c]; this.fragNext[c] = now + this.rnd(si[0], si[1]) * 1000; }
+    });
+    this.updateGraphics(t, w, E, now);
+    this.updateWeb(w, now);
+    // text engine
+    if (live) {
+      const D = Component.D[ch];
+      this.texts = this.texts.filter(x => { if (!x.dead && now > x.die) this.killText(x); return !x.dead; });
+      const deep = ch === 'night' ? 1 - this.sm(1200, 1380, t < 300 ? t + 1440 : t) * .6 : 1;
+      const maxN = Math.max(1, Math.round((D.max[0] + (D.max[1] - D.max[0]) * (ch === 'night' ? deep : Math.min(1, this.progress(ch, t) + .4))) * (vw < 760 ? .5 : 1)));
+      if (dTm) this.texts.forEach(x => { x.die -= dTm * 250; });
+      if (now > this.nextText && this.texts.length < maxN) { this.spawnText(ch); this.nextText = now + this.rnd(D.interval[0], D.interval[1]) * 1000; }
+      else if (this.scrubAcc > 25 && now - (this.lastScrub || 0) > 650 && this.texts.length < maxN + 2) { this.scrubAcc = 0; this.lastScrub = now; this.spawnText(ch); }
+      const hr = Math.floor(t / 60);
+      if (this.lastHr !== hr) { if (this.lastHr != null && now - (this.lastBurst || 0) > 700) this.burst(ch, this.dragging ? 1 : 3, true); this.lastHr = hr; }
+      if (now > (this.nextBurst || 0)) { if (this.nextBurst) this.burst(ch, Math.round(this.rnd(3, 7)), ch === 'night' || Math.random() < .35); this.nextBurst = now + this.rnd(12, 22) * 1000 / Math.max(.6, speed / 1.6); }
+      if (now > (this.nextBig || 0)) { if (this.nextBig) this.bigWord(ch); const bi = { day: [3, 6], kom: [2, 4.5], night: [5, 9] }[ch]; this.nextBig = now + this.rnd(bi[0], bi[1]) * 1000; }
+      const sNow = this.stateAt(t); if (this.domState !== sNow[0]) { if (this.domState != null && !this.dragging) this.spawnText(ch, sNow); if (!this.dragging) this.domState = sNow[0]; }
+      if (this.domCh !== ch) {
+        if (this.domCh) { this.pendingTrans = ch; this.texts.forEach(x => { if (x.c && x.c !== ch) this.killText(x, true); }); this.nextText = Math.min(this.nextText, now + 1500); }
+        this.domCh = ch;
+      }
+      if (this.pendingTrans && now - this.lastChange > 400) { this.playTransition(this.pendingTrans); this.pendingTrans = null; }
+    }
+    // lens
+    if (this.lensOn && live && vw >= 760) {
+      const lx = this.mx * vw, ly = this.my * vh;
+      this.lens.style.transform = `translate(${lx}px,${ly}px)`; this.lens.style.opacity = '1'; this.hLine.style.transform = 'translateY(' + ly + 'px)'; this.vLine.style.transform = 'translateX(' + lx + 'px)'; this.hLine.style.opacity = this.vLine.style.opacity = '1';
+      if (this.lensCh !== ch) { this.lensCh = ch; const lf = ch === 'night' ? 'brightness(2.6) grayscale(1) contrast(1.4)' : ch === 'kom' ? 'invert(1) contrast(1.2)' : 'contrast(1.8) saturate(2)'; this.lens.style.backdropFilter = lf; this.lens.style.webkitBackdropFilter = lf; }
+      this.lensLbl.textContent = `X ${String(Math.round(lx)).padStart(4, '0')} · Y ${String(Math.round(ly)).padStart(4, '0')}`;
+    } else { this.lens.style.opacity = '0'; this.hLine.style.opacity = this.vLine.style.opacity = '0'; }
+    this.audioTick(w, now);
+    // meta
+    if (!this.mt || now - this.mt > (live ? 250 : 80)) {
+      this.mt = now;
+      if (this.state.phase === 'live') {
+        const s = Math.floor((now - this.liveAt) / 1000);
+        const obs = 'OBS ' + [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':');
+        this.setState({ meta: { lux: (P.L * P.S).toFixed(2), density: (w.day * .45 + w.kom * .95 + w.night * .25).toFixed(2), motionI: (speed * mo).toFixed(2), obs } });
+      } else this.setState({ boot: now - this.bootStart });
+    }
+  }
+  updateGraphics(t, w, E, now) {
+    const vw = this.vw, vh = this.vh, g = this.g;
+    if (!this.gEx || now - this.gExT > 500) { this.gExT = now; this.gEx = this.exclusions(24); }
+    const blocked = (x, y, bw, bh) => this.gEx.some(e => this.hit({ x, y, w: bw, h: bh }, e));
+    g.day.setAttribute('opacity', (w.day + w.kom * .25).toFixed(3));
+    const cx = vw * .58, cy = vh * .98, rx = vw * .4, ry = vh * .74;
+    g.solar.setAttribute('d', `M ${cx - rx} ${cy} A ${rx} ${ry} 0 0 1 ${cx + rx} ${cy}`);
+    const p = Math.max(0, Math.min(1, (t - 300) / 780)), a = Math.PI * (1 - p), sx = cx + Math.cos(a) * rx, sy = cy - Math.sin(a) * ry;
+    g.sun.setAttribute('cx', sx); g.sun.setAttribute('cy', sy);
+    g.sunLbl.setAttribute('x', sx + 16); g.sunLbl.setAttribute('y', sy + 4); g.sunLbl.textContent = `SOLAR PATH / ${(p * 180).toFixed(1)}°`;
+    g.sunLbl.setAttribute('opacity', blocked(sx + 16, sy - 8, 150, 14) ? 0 : 1);
+    g.sun.setAttribute('opacity', blocked(sx - 8, sy - 8, 16, 16) ? 0 : 1);
+    g.rings.forEach((r, i) => { const f = ((E / 6000) + i / 3) % 1; r.setAttribute('cx', sx); r.setAttribute('cy', sy); r.setAttribute('r', 10 + f * 160); r.setAttribute('opacity', ((1 - f) * .8).toFixed(3)); });
+    g.kom.setAttribute('opacity', (w.kom).toFixed(3));
+    if (w.kom > .01) {
+      const pts = g.pts.map(o => { const x = (o.ax + Math.sin(E * o.f + o.p) * o.rx) * vw, y = (o.ay + Math.cos(E * o.f * 1.3 + o.p) * o.ry) * vh; const vis = Math.sin(E * o.f * 3 + o.p) > -.3 && !blocked(x - 12, y - 18, 130, 30); o.el.setAttribute('cx', x); o.el.setAttribute('cy', y); o.el.setAttribute('opacity', vis ? 1 : 0); return { x, y, vis }; });
+      g.track.setAttribute('points', pts.filter(q => q.vis).map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' '));
+      g.boxes.forEach((b, k) => { const q = pts[b.i]; b.r.setAttribute('x', q.x - 11); b.r.setAttribute('y', q.y - 11); b.r.setAttribute('opacity', q.vis ? 1 : 0); b.t.setAttribute('x', q.x + 16); b.t.setAttribute('y', q.y - 6); b.t.setAttribute('opacity', q.vis ? 1 : 0); b.t.textContent = ['047 / EPHEMERAL', '0.62 LX', 'FIG_02'][k]; });
+    }
+    const deep = (t < 300 || t > 1300) ? .55 : 1;
+    g.night.setAttribute('opacity', (w.night * deep).toFixed(3));
+    if (w.night > .01) {
+      const ox = vw * .64, oy = vh * .44, base = Math.min(vw, vh) * .14;
+      g.orbits.forEach(o => { o.e.setAttribute('cx', ox); o.e.setAttribute('cy', oy); o.e.setAttribute('rx', base * o.k); o.e.setAttribute('ry', base * o.k * .4); o.e.setAttribute('transform', `rotate(-14 ${ox} ${oy})`); const an = E * o.sp + o.p; const x = Math.cos(an) * base * o.k, y = Math.sin(an) * base * o.k * .4, r = -14 * Math.PI / 180; o.d.setAttribute('cx', ox + x * Math.cos(r) - y * Math.sin(r)); o.d.setAttribute('cy', oy + x * Math.sin(r) + y * Math.cos(r)); });
+      g.traj.setAttribute('d', `M ${vw * .3} ${vh * .12} Q ${vw * .42} ${vh * .5} ${ox - base * .2} ${oy + base * .1}`);
+    }
+  }
+
+  // audio
+  initAudio() {
+    if (this.ac) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ac = new AC(); this.ac = ac; const m = ac.createGain(); m.gain.value = 0; m.connect(ac.destination); this.master = m;
+    const len = ac.sampleRate * 4, nb = ac.createBuffer(1, len, ac.sampleRate), d = nb.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) { const x = Math.random() * 2 - 1; b0 = .99765 * b0 + x * .099; b1 = .963 * b1 + x * .2965; b2 = .57 * b2 + x * 1.0526; d[i] = (b0 + b1 + b2 + x * .1848) * .11; }
+    const noise = () => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; s.start(0, Math.random() * 3.5); return s; };
+    const filt = (type, f, q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q || .7; return x; };
+    const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+    const lfo = (param, rate, depth, type) => { const o = ac.createOscillator(); o.type = type || 'sine'; o.frequency.value = rate; const g = gain(depth); o.connect(g).connect(param); o.start(); };
+    this.bus = {}; ['day', 'kom', 'night'].forEach(c => { this.bus[c] = gain(0); this.bus[c].connect(m); });
+    let g = gain(.35); noise().connect(filt('lowpass', 700)).connect(g).connect(this.bus.day); lfo(g.gain, .06, .2);
+    g = gain(.05); noise().connect(filt('bandpass', 900, 1.5)).connect(g).connect(this.bus.day); lfo(g.gain, .11, .03);
+    g = gain(.22); noise().connect(filt('bandpass', 2400, .6)).connect(g).connect(this.bus.kom); lfo(g.gain, .23, .14); lfo(g.gain, 1.7, .05);
+    const cg = gain(0), cs = gain(.12); noise().connect(filt('bandpass', 5200, 7)).connect(cg).connect(cs).connect(this.bus.kom); lfo(cg.gain, 31, .9, 'square'); lfo(cs.gain, .045, .1);
+    g = gain(.45); noise().connect(filt('lowpass', 240)).connect(g).connect(this.bus.night); lfo(g.gain, .04, .25);
+    const cr = ac.createOscillator(); cr.frequency.value = 4600; const crg = gain(0), crs = gain(.018); cr.connect(crg).connect(crs).connect(this.bus.night); cr.start(); lfo(crg.gain, 14, 1, 'square'); lfo(crs.gain, .7, .018, 'square');
+    this.nextEv = { bird: 0, dove: performance.now() + 6000, wood: performance.now() + 14000, owl: performance.now() + 9000, kbird: 0 };
+  }
+  tone(bus, f0, f1, st, dur, vol, pan, type) {
+    const ac = this.ac, o = ac.createOscillator(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, st); o.frequency.exponentialRampToValueAtTime(f1, st + dur);
+    g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(vol, st + Math.min(.02, dur * .3)); g.gain.exponentialRampToValueAtTime(.0001, st + dur);
+    o.connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(bus); } else g.connect(bus);
+    o.start(st); o.stop(st + dur + .05);
+  }
+  audioTick(w, now) {
+    if (!this.ac || !this.bus) return;
+    const on = this.state.sound && this.state.phase === 'live', ac = this.ac, ct = ac.currentTime;
+    const mt = on ? .8 : 0; if (this.lastMaster !== mt) { this.lastMaster = mt; this.master.gain.setTargetAtTime(mt, ct, .6); }
+    ['day', 'kom', 'night'].forEach(c => { const v = w[c]; if (Math.abs((this.bus[c]._v || 0) - v) > .01) { this.bus[c]._v = v; this.bus[c].gain.setTargetAtTime(v, ct, .35); } });
+    if (!on || ac.state !== 'running') return;
+    const n = this.nextEv, r = (a, b) => this.rnd(a, b);
+    if (now > n.bird) { if (w.day > .15) { const st = ct + .05, k = 2 + Math.floor(r(0, 5)), f = r(2600, 4200), pan = r(-.9, .9), vol = r(.02, .06); for (let i = 0; i < k; i++) this.tone(this.bus.day, f * r(.9, 1.1), f * r(1.2, 1.5), st + i * r(.1, .16), r(.05, .09), vol, pan); } n.bird = now + r(1500, 6000); }
+    if (now > n.kbird) { if (w.kom > .15) { const st = ct + .05, f = r(3000, 4400); for (let i = 0; i < 2; i++) this.tone(this.bus.kom, f, f * 1.3, st + i * .18, .07, .012, r(-.9, .9)); } n.kbird = now + r(5000, 14000); }
+    if (now > n.dove) { if (w.day > .2) { const st = ct + .05, pan = r(-.6, .6); [[0, .4, 470, 520], [.55, .6, 520, 470], [1.3, .35, 480, 460], [1.75, .35, 480, 450]].forEach(q => this.tone(this.bus.day, q[2], q[3], st + q[0], q[1], .045, pan)); } n.dove = now + r(12000, 26000); }
+    if (now > n.wood) { if (w.day > .3) { const st = ct + .05, pan = r(-.8, .8); for (let i = 0; i < 12; i++) this.tone(this.bus.day, 1400, 900, st + i * .06, .025, .03, pan, 'triangle'); } n.wood = now + r(20000, 40000); }
+    if (now > n.owl) { if (w.night > .3) { const st = ct + .05, pan = r(-.7, .7); this.tone(this.bus.night, 390, 350, st, .5, .04, pan); this.tone(this.bus.night, 380, 330, st + .75, .7, .035, pan); } n.owl = now + r(22000, 50000); }
+  }
+
+  // time
+  setT(m, fromTween) { const prev = this.t; this.t = ((m % 1440) + 1440) % 1440; let dd = Math.abs(this.t - prev); if (dd > 720) dd = 1440 - dd; this.dTacc += dd; this.scrubAcc += dd; if (!fromTween) this.tw = null; this.lastChange = performance.now(); this.setState({ t: this.t }); }
+  goTo(target) { let d = ((target - this.t) % 1440 + 1440) % 1440; if (d > 720) d -= 1440; this.tw = { from: this.t, delta: d, start: performance.now(), dur: 900 + Math.abs(d) * 1.4 }; }
+  fromPointer(e) { const r = this.refs.clockSvg.current.getBoundingClientRect(); const x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2); const deg = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; this.setT(deg / 360 * 1440); }
+  key(e) {
+    if (this.state.phase !== 'live') return;
+    if (e.key === 'Escape') return this.setState({ panel: null });
+    const step = e.shiftKey ? 60 : 5;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); this.setT(Math.round(this.t / 5) * 5 + step); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); this.setT(Math.round(this.t / 5) * 5 - step); }
+    else if (e.key === '1') this.goTo(420); else if (e.key === '2') this.goTo(840); else if (e.key === '3') this.goTo(1380);
+  }
+  openPanel(mode, ch) { this.setState({ panel: mode, panelCh: ch || this.chapterOf(this.t) }); }
+  enter(sound) {
+    if (sound) { this.initAudio(); if (this.ac) this.ac.resume(); }
+    this.setState({ sound: !!sound && !!this.ac, phase: 'intro', introIdx: -1 });
+    let i = -1; clearInterval(this.introTimer);
+    this.introTimer = setInterval(() => { i++; if (i < 6) this.setState({ introIdx: i }); else { clearInterval(this.introTimer); this.goLive(); } }, 1150);
+  }
+  goLive() {
+    clearInterval(this.introTimer); this.liveAt = performance.now(); this.nextText = performance.now() + 2200; this.lastChange = 0; this.domCh = null; this.domState = null;
+    this.setState({ phase: 'live', entryOpacity: 0 }); setTimeout(() => this.setState({ showEntry: false }), 1900);
+  }
+
+  renderVals() {
+    const S = this.state, t = S.t, ch = this.chapterOf(t), D = Component.D[ch], st = this.stateAt(t), deg = t / 1440 * 360, mobile = S.vw < 760;
+    const arc = (a, b) => { const R = 186, p = m => { const an = m / 1440 * 2 * Math.PI; return [(200 + Math.sin(an) * R).toFixed(2), (200 - Math.cos(an) * R).toFixed(2)]; }; const [x1, y1] = p(a), [x2, y2] = p(b); return `M ${x1} ${y1} A ${R} ${R} 0 ${b - a > 720 ? 1 : 0} 1 ${x2} ${y2}`; };
+    if (!this._ticks) this._ticks = Array.from({ length: 24 }, (_, i) => { const a = i / 24 * 2 * Math.PI, M = i % 6 === 0, r1 = M ? 160 : 172, r2 = 180; return { x1: 200 + Math.sin(a) * r1, y1: 200 - Math.cos(a) * r1, x2: 200 + Math.sin(a) * r2, y2: 200 - Math.cos(a) * r2, w: M ? 1.8 : 1 }; });
+    const pm = S.panel, pd = Component.D[S.panelCh];
+    const panel = pm === 'passage' ? { k: `${pd.code} / ${pd === Component.D.night ? '18:00–04:59' : pd === Component.D.day ? '05:00–10:59' : '11:00–17:59'}`, title: pd.sub, lead: pd.q, paras: pd.passage, foot: 'SOURCE / CITATION PENDING — ARTISTIC INTERPRETATION' }
+      : pm === 'about' ? { k: 'ABOUT / ACCORDION BOOK, DIGITAL EXTENSION', title: 'Under a Different Light', lead: 'Time remains measurable. The experience of it does not.', paras: ['Time is conventionally represented through clocks, calendars, hours and minutes. Yet our perception of ourselves, our surroundings, our memories and our emotions shifts with natural light, biological rhythm and accumulated experience.', 'A single movable hand navigates a continuous 24-hour cycle. Day explores renewal and anticipation; Komorebi explores presence, nostalgia and transience; Night explores introspection, vulnerability and solitude.', 'The clock is the only element that attempts to make time orderly. Everything else resists that order.', 'Drag the hand or click the dial. Arrow keys move five minutes, Shift + arrow an hour. Press 1, 2 or 3 to travel to Day, Komorebi or Night. Hover an image to see it clearly; click any text to read further.'], foot: 'THE BOOK UNFOLDS TIME — THE WEBSITE MANIPULATES IT' }
+      : pm === 'credits' ? { k: 'CREDITS', title: 'Credits', lead: 'An experimental editorial environment.', paras: ['Typography: Helvetica Neue, Instrument Serif, Space Mono.', 'Sound is synthesized live in the browser: wind, leaves, insects, birdsong, doves, woodpeckers and owls.', 'Photography currently shown is reference material standing in for original or licensed media, to be replaced before publication.', 'Time divisions are artistic, not universal psychological boundaries. Psychological observations await research citations.'], foot: 'TEMPORAL OBSERVATION SYSTEM / 001' }
+      : pm === 'index' ? { k: 'INDEX / 24-HOUR CYCLE', title: 'Index', lead: 'Ten states, three chapters, one continuous day.', paras: [], foot: 'SELECT A STATE TO ROTATE THE CLOCK' } : { k: '', title: '', lead: '', paras: [], foot: '' };
+    const b = S.boot || 0, bs = Math.floor(b / 1000);
+    return {
+      refs: this.refs, isDesktop: !mobile, isMobile: mobile, showQuestion: S.vw >= 1180, noQuestion: !mobile && S.vw < 1180,
+      hours: Array.from({ length: 24 }, (_, i) => ({ left: (i / 24 * 100).toFixed(3) + '%', hh: i % 6 === 0 ? '12px' : '6px', label: (mobile && i % 3) ? '' : String(i).padStart(2, '0') })),
+      rulerPos: (t / 1440 * 100).toFixed(3) + '%', rulerTagShift: t > 1300 ? '-50px' : '5px', rulerTop: S.rulerTop || (mobile ? '132px' : '96px'),
+      rulerDown: e => { e.currentTarget.setPointerCapture(e.pointerId); this.rulerDrag = true; this.dragging = true; this.tw = null; this.fromRuler(e); },
+      rulerMove: e => { if (this.rulerDrag) this.fromRuler(e); },
+      rulerUp: () => { this.rulerDrag = false; this.dragging = false; },
+      hhmm: this.fmt(t), tInt: Math.floor(t), ariaTime: `${this.fmt(t)}, ${D.name}, ${st[2]}`,
+      handDeg: deg.toFixed(2), handTransform: `rotate(${deg.toFixed(2)} 200 200)`, handTip: D.tip, stateName: st[2].toUpperCase(), tPad: String(Math.floor(t)).padStart(4, '0'), faceRot: deg.toFixed(2), faceScale: (1.05 + .05 * Math.sin(t / 90)).toFixed(3), faceDay: this.weights(t).day.toFixed(3), faceKom: this.weights(t).kom.toFixed(3), faceNight: this.weights(t).night.toFixed(3), clockGrad: `linear-gradient(180deg, ${D.grad}, rgba(216,216,216,0))`,
+      arcDay: arc(300, 660), arcKom: arc(660, 1080), arcNight1: arc(1080, 1439.9), arcNight2: arc(0, 300), ticks: this._ticks,
+      clockLeft: mobile ? '50%' : '28px', clockShift: mobile ? 'translateX(-50%)' : 'none', clockBottom: mobile ? '22px' : '24px',
+      chapterName: D.name, chapterSub: D.sub, chapterUpper: D.name.toUpperCase(), chapterCode: D.code, question: D.q,
+      stateLabel: `${st[2]} / ${st[3]}`,
+      dayLine: ch === 'day' ? '1' : '0', komLine: ch === 'kom' ? '1' : '0', nightLine: ch === 'night' ? '1' : '0',
+      lux: S.meta.lux, density: S.meta.density, motionI: S.meta.motionI, obs: S.meta.obs,
+      soundOn: S.sound, motionOn: S.motion, soundLabel: S.sound ? 'ON' : 'OFF', motionLabel: S.motion ? 'ON' : 'OFF',
+      toggleSound: () => { const on = !S.sound; if (on) { this.initAudio(); if (this.ac) this.ac.resume(); } this.setState({ sound: on && !!this.ac }); },
+      toggleMotion: () => this.setState({ motion: !S.motion }),
+      openIndex: () => this.openPanel('index'), openAbout: () => this.openPanel('about'), openCredits: () => this.openPanel('credits'), openPassage: () => this.openPanel('passage'),
+      closePanel: () => this.setState({ panel: null }),
+      reset: () => { this.setState({ panel: null }); this.texts.forEach(x => this.killText(x, true)); this.texts = []; this.goTo(420); },
+      goDay: () => this.goTo(420), goKom: () => this.goTo(840), goNight: () => this.goTo(1380),
+      clockDown: e => { e.currentTarget.setPointerCapture(e.pointerId); this.dragging = true; this.fromPointer(e); },
+      clockMove: e => { if (this.dragging) this.fromPointer(e); },
+      clockUp: () => { this.dragging = false; },
+      onMove: e => { if (!this.vw) return; this.mx = e.clientX / this.vw; this.my = e.clientY / this.vh; const tg = e.target; this.lensOn = e.pointerType === 'mouse' && !(tg.closest && tg.closest('button,svg[role=slider],nav')) && !S.panel; },
+      onLeave: () => { this.lensOn = false; },
+      panelOpen: !!pm, isIndex: pm === 'index', panelKicker: panel.k, panelTitle: panel.title, panelLead: panel.lead, panelParas: panel.paras, panelFoot: panel.foot,
+      indexRows: Component.STATES.map(s => ({ range: `${this.fmt(s[0])}–${this.fmt(s[1] - 1)}`, name: s[2], sub: s[3], go: () => { this.goTo((s[0] + s[1]) / 2); this.setState({ panel: null }); } })),
+      showEntry: S.showEntry, entryOpacity: S.entryOpacity, entryPE: S.phase === 'live' ? 'none' : 'auto',
+      isBoot: S.phase === 'boot' || S.phase === 'gate', isGate: S.phase === 'gate', isIntro: S.phase === 'intro' || (S.phase === 'live' && S.showEntry),
+      bootHand: `rotate(${(b / 40) % 360} 40 40)`, bootClock: `00:00:${String(bs).padStart(2, '0')}:${String(Math.floor((b % 1000) / 10)).padStart(2, '0')}`,
+      bootStatus: S.phase === 'gate' ? 'ENVIRONMENT READY' : 'INITIALIZING ENVIRONMENT', loadPct: S.loadPct,
+      enterSound: () => this.enter(true), enterSilent: () => this.enter(false), skipIntro: () => this.goLive(),
+      introLines: Component.INTRO.map((text, i) => ({ text, op: i > S.introIdx ? 0 : i === S.introIdx ? 1 : .32, blur: i > S.introIdx ? 8 : 0 }))
+    };
+  }
+}
+</script>
+</body>
+</html>
